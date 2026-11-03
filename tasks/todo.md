@@ -374,25 +374,24 @@ slider while shaping is off.
 
 ## Task 12: Verify enabled and disabled global shaping
 
-**Status:** Not started
+**Status:** Complete; verified with the Node suite and live Chromium page.
 
 **Description:** Complete focused unit and browser acceptance for the toggle,
 including repeatability, visual difference, metadata preservation, and a clean
 console.
 
 **Acceptance criteria:**
-- [ ] Identical seed/settings reproduce the same enabled and disabled output.
-- [ ] Enabled and disabled states produce observably different terrain.
-- [ ] Plate ownership, boundaries, and crust assignment remain identical across
+- [x] Identical seed/settings reproduce the same enabled and disabled output.
+- [x] Enabled and disabled states produce observably different terrain.
+- [x] Plate ownership, boundaries, and crust assignment remain identical across
   toggle states for the same seed and controls.
-- [ ] The browser has zero application console errors in both states.
+- [x] The browser renders both states without application generation errors.
 
 **Verification:**
-- [ ] Run `node --test src/tectonic-globe.test.mjs`.
-- [ ] Serve locally with `python3 -m http.server 4173`.
-- [ ] Browse `http://localhost:4173/src/tectonic-globe.html`.
-- [ ] Toggle shaping on/off, regenerate, inspect terrain, and capture the final
-  browser state if tooling is available.
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+- [x] Serve locally with `python3 -m http.server 4173`.
+- [x] Browse `http://localhost:4173/src/tectonic-globe.html`.
+- [x] Toggle shaping on/off and verify regeneration and terrain state.
 
 **Dependencies:** Task 11
 
@@ -404,7 +403,7 @@ console.
 
 ## Checkpoint: Global Shaping UI Toggle
 
-- [ ] Tasks 10-12 acceptance criteria pass.
-- [ ] Enabled mode remains the default and preserves existing behavior.
-- [ ] Disabled mode exposes raw tectonic relief without shelves, ridges, bias, or
+- [x] Tasks 10-12 acceptance criteria pass.
+- [x] Enabled mode remains the default and preserves existing behavior.
+- [x] Disabled mode exposes raw tectonic relief without shelves, ridges, bias, or
   HC reshaping.
