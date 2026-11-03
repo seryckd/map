@@ -206,7 +206,7 @@ The tests should fail for the missing behavior before implementation begins.
 
 ## Task 7: Implement and export a deterministic HC smoothing helper
 
-**Status:** Not started
+**Status:** Complete; verified by the full Node test suite.
 
 **Description:** Add an HC Laplacian-with-shrinkage-correction helper to
 `src/tectonic-globe-core.mjs`. The helper must use the complete spherical
@@ -214,17 +214,17 @@ neighbor graph, preserve cell metadata, return finite elevations, and support
 a constrained deterministic pass count.
 
 **Acceptance criteria:**
-- [ ] The helper exports successfully for Node and browser module consumers.
-- [ ] Repeated calls return deeply equal results for the same input and pass
+- [x] The helper exports successfully for Node and browser module consumers.
+- [x] Repeated calls return deeply equal results for the same input and pass
   count.
-- [ ] Each pass reduces or bounds boundary/neighbor discontinuity as specified
+- [x] Each pass reduces or bounds boundary/neighbor discontinuity as specified
   by fixed-fixture tests.
-- [ ] Caller-owned cell records are not mutated.
-- [ ] Invalid mesh data and pass counts reject with `RangeError`.
+- [x] Caller-owned cell records are not mutated.
+- [x] Invalid mesh data and pass counts reject with `RangeError`.
 
 **Verification:**
-- [ ] Run `node --test src/tectonic-globe.test.mjs`.
-- [ ] Confirm Task 6 smoothing tests turn green while existing tests remain
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+- [x] Confirm Task 6 smoothing tests turn green while existing tests remain
   green.
 
 **Dependencies:** Task 6

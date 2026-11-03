@@ -394,6 +394,71 @@ function calculateCellDistances(cells, startIndices) {
   return distances;
 }
 
+export function smoothMacroElevations(cells, passes = 1) {
+  if (!Array.isArray(cells) || cells.length === 0) {
+    throw new RangeError("Spherical cells are required for macro smoothing.");
+  }
+  if (!Number.isInteger(passes) || passes < 1 || passes > 2) {
+    throw new RangeError("Macro smoothing passes must be an integer from 1 to 2.");
+  }
+
+  const elevations = cells.map(cell => {
+    if (!Number.isInteger(cell.index)
+      || !Array.isArray(cell.neighbors)
+      || !Number.isFinite(cell.elevation)) {
+      throw new RangeError("Every cell must have an index, neighbors, and finite elevation.");
+    }
+    return cell.elevation;
+  });
+  let current = elevations.slice();
+
+  for (let pass = 0; pass < passes; pass++) {
+    const laplacian = current.map((elevation, index) => {
+      const neighbors = cells[index].neighbors;
+      if (neighbors.length === 0) {
+        throw new RangeError("Every cell must have at least one spherical neighbor.");
+      }
+      let neighborTotal = 0;
+      for (const neighborIndex of neighbors) {
+        if (!Number.isInteger(neighborIndex)
+          || neighborIndex < 0
+          || neighborIndex >= cells.length
+          || !Number.isFinite(current[neighborIndex])) {
+          throw new RangeError("Every spherical neighbor must reference a valid finite cell.");
+        }
+        neighborTotal += current[neighborIndex];
+      }
+      return elevation * 0.5 + neighborTotal / neighbors.length * 0.5;
+    });
+
+    const shrinkageCorrections = current.map((elevation, index) => {
+      const neighbors = cells[index].neighbors;
+      let neighborTotal = 0;
+      for (const neighborIndex of neighbors) {
+        neighborTotal += current[neighborIndex];
+      }
+      return elevation - neighborTotal / neighbors.length;
+    });
+    const corrected = laplacian.map((elevation, index) => {
+      const neighbors = cells[index].neighbors;
+      let correctionTotal = 0;
+      for (const neighborIndex of neighbors) {
+        correctionTotal += shrinkageCorrections[neighborIndex];
+      }
+      const correctionAverage = correctionTotal / neighbors.length;
+      return elevation + 0.25 * (shrinkageCorrections[index] - correctionAverage);
+    });
+    current = corrected;
+  }
+
+  return {
+    cells: cells.map((cell, index) => ({
+      ...cell,
+      elevation: current[index]
+    }))
+  };
+}
+
 export function applyGlobalShaping(cells, seed, globalBias = 0) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for global shaping.");
