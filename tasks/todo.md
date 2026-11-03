@@ -311,3 +311,100 @@ difference. Then perform the documented local-server browser inspection.
 - [x] All Node test results are green.
 - [x] Browser generation is deterministic and visually continuous.
 - [x] Implementation work started only after the baseline and plan were confirmed.
+
+## Task 10: Add and test the global-shaping enable/disable core contract
+
+**Status:** Complete; verified by RED then GREEN Node test runs.
+
+**Description:** Extend `applyGlobalShaping` with an optional enable flag and
+add Node tests for enabled, disabled, invalid bias, determinism, and metadata
+preservation.
+
+**Acceptance criteria:**
+- [x] Existing three-argument calls keep global shaping enabled.
+- [x] Passing an explicit disabled value returns exact input elevations.
+- [x] Disabled cells expose `shelfEffect = 0`, `ridgeEffect = 0`, and
+  `globalBias = 0`.
+- [x] Plate, crust, boundary, tectonic-relief, neighbor, and seed-derived cell
+  metadata remain unchanged.
+- [x] Invalid enable-value inputs reject with `RangeError` if validation is part
+  of the implementation contract.
+
+**Verification:**
+- [x] Add focused tests first and confirm disabled behavior fails red.
+- [x] Implement the minimal core change.
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Task 11: Add the global-shaping checkbox control
+
+**Status:** Not started
+
+**Description:** Add a checkbox to the standalone toolbar, default it to
+enabled, pass its state to `applyGlobalShaping`, and disable the global-bias
+slider while shaping is off.
+
+**Acceptance criteria:**
+- [ ] The toolbar contains an accessible checked-by-default "Global shaping"
+  checkbox.
+- [ ] Switching the checkbox regenerates the globe.
+- [ ] Unchecked state disables the global-bias slider and passes disabled mode
+  to the core function.
+- [ ] Checked state re-enables the slider and restores current shaping behavior.
+- [ ] Initialization errors include the new checkbox in safe control disabling.
+
+**Verification:**
+- [ ] Run the Node suite after code changes.
+- [ ] Start the standalone page and confirm the control is visible and operable.
+
+**Dependencies:** Task 10
+
+**Files likely touched:**
+- `src/tectonic-globe.html`
+- `src/tectonic-globe.mjs`
+
+**Estimated scope:** Small
+
+## Task 12: Verify enabled and disabled global shaping
+
+**Status:** Not started
+
+**Description:** Complete focused unit and browser acceptance for the toggle,
+including repeatability, visual difference, metadata preservation, and a clean
+console.
+
+**Acceptance criteria:**
+- [ ] Identical seed/settings reproduce the same enabled and disabled output.
+- [ ] Enabled and disabled states produce observably different terrain.
+- [ ] Plate ownership, boundaries, and crust assignment remain identical across
+  toggle states for the same seed and controls.
+- [ ] The browser has zero application console errors in both states.
+
+**Verification:**
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+- [ ] Serve locally with `python3 -m http.server 4173`.
+- [ ] Browse `http://localhost:4173/src/tectonic-globe.html`.
+- [ ] Toggle shaping on/off, regenerate, inspect terrain, and capture the final
+  browser state if tooling is available.
+
+**Dependencies:** Task 11
+
+**Files likely touched:**
+- `src/tectonic-globe.test.mjs` if additional invariant coverage is needed
+- No required core or UI files unless browser QA exposes a scoped defect
+
+**Estimated scope:** Small
+
+## Checkpoint: Global Shaping UI Toggle
+
+- [ ] Tasks 10-12 acceptance criteria pass.
+- [ ] Enabled mode remains the default and preserves existing behavior.
+- [ ] Disabled mode exposes raw tectonic relief without shelves, ridges, bias, or
+  HC reshaping.

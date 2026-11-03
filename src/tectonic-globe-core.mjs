@@ -459,12 +459,26 @@ export function smoothMacroElevations(cells, passes = 1) {
   };
 }
 
-export function applyGlobalShaping(cells, seed, globalBias = 0) {
+export function applyGlobalShaping(cells, seed, globalBias = 0, enabled = true) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for global shaping.");
   }
   if (!Number.isFinite(globalBias) || globalBias < -0.5 || globalBias > 0.5) {
     throw new RangeError("Global elevation bias must be a number from -0.5 to 0.5.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new RangeError("Global shaping enabled state must be a boolean.");
+  }
+  if (!enabled) {
+    return {
+      cells: cells.map(cell => ({
+        ...cell,
+        shelfEffect: 0,
+        ridgeEffect: 0,
+        globalBias: 0,
+        elevation: cell.elevation
+      }))
+    };
   }
 
   const smoothed = smoothMacroElevations(cells, 1).cells;

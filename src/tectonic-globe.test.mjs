@@ -239,6 +239,29 @@ test("rejects an invalid global elevation bias", () => {
   const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "global-world");
   assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", -1), RangeError);
   assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", 1), RangeError);
+  assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", 0, "false"), RangeError);
+});
+
+test("can disable global shaping while preserving raw tectonic elevations", () => {
+  const cells = generateIcosphereCells("shaping-toggle", 2);
+  const terrain = generatePlateTerrain(cells, "shaping-toggle", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "shaping-toggle");
+  const disabled = applyGlobalShaping(tectonic.cells, "shaping-toggle", 0, false);
+  const repeated = applyGlobalShaping(tectonic.cells, "shaping-toggle", 0, false);
+
+  assert.deepEqual(disabled, repeated);
+  for (const cell of disabled.cells) {
+    const original = tectonic.cells[cell.index];
+    assert.equal(cell.elevation, original.elevation);
+    assert.equal(cell.shelfEffect, 0);
+    assert.equal(cell.ridgeEffect, 0);
+    assert.equal(cell.globalBias, 0);
+    assert.equal(cell.plateId, original.plateId);
+    assert.equal(cell.crustType, original.crustType);
+    assert.equal(cell.tectonicRelief, original.tectonicRelief);
+    assert.deepEqual(cell.neighbors, original.neighbors);
+    assert.deepEqual(cell.boundaries, original.boundaries);
+  }
 });
 
 test("global bias shifts sea level without changing rendered terrain relief", () => {
