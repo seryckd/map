@@ -1,5 +1,7 @@
 ## Terrain Pipeline
 
+Background: [goal](goal.md)
+
 ### Stage 1: Macro Shape
   Tectonic/Plate Simulation or Low-Frequency Noise
   Establishes major continents, ocean basins, and massive mountain chains.
@@ -29,12 +31,15 @@
       - Radial Gradients: Multiply height values by a distance-from-center mask if you are generating isolated island continents surrounded by an infinite ocean.
     __Result__: A clean, intentional distribution of continents rather than a chaotic, evenly scattered noise field.
 
+  
   5. Macro-Feature Blending (Ridged Noise & Shelves)
      __Action__: Add geological realism to the continental edges.
-     __Algorithm__: 
-      - Blend low-frequency Ridged Multifractal noise along continental margins to create jagged coastal ranges.
-      - Carve shallow continental shelves around landmasses before plunging down into deep ocean trenches.
-     __Result__: A finished macro heightmap featuring distinct landmasses, major mountain spines, continental shelves, and deep oceans—ready to be handed off to Stage 2 (Detail Pass with OpenSimplex Noise).
+     __Algorithm__: Apply the following in order
+      - Laplacian mesh smoothing over all the plate boundaries. Specifically
+      HC Smoothing (Laplacian with Shrinkage Correction).
+      - Blend low-frequency Ridged Multifractal noise along plate boundaries where one plate rises above another.
+      - Carve shallow continental shelves around landmasses.
+     __Result__: Softened plate boundaries and a height map featuring mountain spines, continental shelves, and deep oceans ready to be handed of to Stage 2 (Detail Pass).
 
 ### Stage 2: Detail Pass
   Layered OpenSimplex Noise (FBM) + Domain Warping

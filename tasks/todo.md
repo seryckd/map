@@ -172,3 +172,142 @@ only in-scope fixes.
 - `src/tectonic-globe.html`
 
 **Estimated scope:** Small
+
+## Task 6: Add focused HC smoothing and integration regression tests
+
+**Status:** Not started
+
+**Description:** Extend `src/tectonic-globe.test.mjs` with tests that specify
+deterministic HC smoothing, neighbor continuity, metadata preservation,
+invalid pass counts, and composition with shelves, ridges, and global bias.
+The tests should fail for the missing behavior before implementation begins.
+
+**Acceptance criteria:**
+- [ ] A public pure smoothing helper is named and covered by positive tests.
+- [ ] Same input and pass count produce deeply equal output.
+- [ ] Different inputs produce different smoothed elevations.
+- [ ] Neighbor elevation continuity is bounded on fixed spherical meshes,
+  including polar cells.
+- [ ] Plate ID, crust type, neighbors, boundaries, and tectonic relief remain
+  unchanged.
+- [ ] Invalid cells arrays and pass counts throw `RangeError`.
+
+**Verification:**
+- [ ] Run `node --test src/tectonic-globe.test.mjs` and confirm new focused
+  tests fail for the missing helper/integration behavior.
+- [ ] Confirm unrelated existing tests remain discoverable and runnable.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Task 7: Implement and export a deterministic HC smoothing helper
+
+**Status:** Not started
+
+**Description:** Add an HC Laplacian-with-shrinkage-correction helper to
+`src/tectonic-globe-core.mjs`. The helper must use the complete spherical
+neighbor graph, preserve cell metadata, return finite elevations, and support
+a constrained deterministic pass count.
+
+**Acceptance criteria:**
+- [ ] The helper exports successfully for Node and browser module consumers.
+- [ ] Repeated calls return deeply equal results for the same input and pass
+  count.
+- [ ] Each pass reduces or bounds boundary/neighbor discontinuity as specified
+  by fixed-fixture tests.
+- [ ] Caller-owned cell records are not mutated.
+- [ ] Invalid mesh data and pass counts reject with `RangeError`.
+
+**Verification:**
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+- [ ] Confirm Task 6 smoothing tests turn green while existing tests remain
+  green.
+
+**Dependencies:** Task 6
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Task 8: Integrate smoothing into global macro-feature blending
+
+**Status:** Not started
+
+**Description:** Update `applyGlobalShaping` to smooth tectonic elevations
+first, then calculate existing seed-derived ridges and crust-aware continental
+shelves over that smoothed base. Preserve the existing `globalBias` and
+surface-elevation separation.
+
+**Acceptance criteria:**
+- [ ] `applyGlobalShaping` applies HC smoothing before ridge and shelf effects.
+- [ ] Shelf effects remain limited to oceanic cells near continental crust.
+- [ ] Ridge effects remain seed-driven and within the existing bounded range.
+- [ ] Global bias still shifts final elevation without changing underlying
+  tectonic relief.
+- [ ] Browser inputs and public exports remain compatible.
+
+**Verification:**
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+- [ ] Confirm determinism, shelf, ridge, bias, and boundary tests pass together.
+
+**Dependencies:** Task 7
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Checkpoint: Macro blending
+
+- [ ] Tasks 6-8 acceptance criteria pass.
+- [ ] All ridge and shelf effects are finite across fixed polar and seam data.
+- [ ] Plate ownership, crust classes, boundary classes, and global-bias behavior
+  remain stable.
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+
+## Task 9: Complete ridge/shelf invariant checks and browser acceptance
+
+**Status:** Not started
+
+**Description:** Strengthen regression coverage for shelf distance decay,
+positive and negative ridges, spherical neighbor continuity, and seeded world
+difference. Then perform the documented local-server browser inspection.
+
+**Acceptance criteria:**
+- [ ] Representative fixtures contain positive and negative ridge signals.
+- [ ] Deep ocean cells remain lower than nearby oceanic shelf cells.
+- [ ] Neighbor ridge differences stay within the established bound across poles
+  and mesh seams.
+- [ ] Different seeds and repeated identical seeds behave as specified.
+- [ ] The browser renders a globe without generation or module-loading errors
+  and visually shows softened boundaries plus macro ridges and shelves.
+
+**Verification:**
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+- [ ] Run `python3 -m http.server 4173`.
+- [ ] Open `http://localhost:4173/src/tectonic-globe.html`.
+- [ ] Inspect terrain and boundary views after repeated seeded generation and
+  changed global/continental controls.
+- [ ] Review the final diff to confirm only in-scope files changed.
+
+**Dependencies:** Task 8
+
+**Files likely touched:**
+- `src/tectonic-globe.test.mjs`
+- No required product file unless browser QA exposes an in-scope defect
+
+**Estimated scope:** Small
+
+## Checkpoint: Complete
+
+- [ ] Task 9 acceptance criteria pass.
+- [ ] All Node test results are green.
+- [ ] Browser generation is deterministic and visually continuous.
+- [ ] No implementation work has started before human approval.

@@ -99,3 +99,67 @@ are out of scope.
 - None. The spec leaves implementation parameters to planning; initial
   subdivision, plate count, and control defaults can be chosen conservatively
   and tuned during implementation.
+
+## Addendum: Macro-Feature Blending Completion
+
+### Overview
+
+Complete Stage 1 Step 5 by adding a literal HC Laplacian-with-shrinkage-correction
+smoothing pass for spherical cell elevations, then layering the existing
+seeded ridge and shelf effects over the smoothed macro surface. The work
+stays inside the pure core and its Node test file; browser orchestration and
+existing public exports remain compatible.
+
+### Architecture Decisions
+
+- **Add one pure smoothing helper in the terrain core.** Accept the existing
+  spherical cell array and an optional smoothing pass count, validate the
+  configuration, and return new cell records without mutating caller data.
+- **Run HC smoothing before feature blending.** In `applyGlobalShaping`,
+  smooth the input tectonic elevation field first. Compute continental
+  shelves and ridge signals afterward from the same seed-derived spherical
+  positions and crust/plate metadata.
+- **Keep metadata additive.** HC output may update elevation-related values
+  only. Preserve plate IDs, crust type, boundaries, tectonic relief, and
+  neighbor records.
+- **Keep the sea-level bias outside the smoothed surface.** Retain the
+  existing `globalBias` metadata contract so `getSurfaceElevation` continues
+  to remove the bias when required by rendering and inspection.
+
+### Task List
+
+### Phase 1: Test the smoothing contract
+- [ ] Task 6: Add focused HC smoothing and integration regression tests.
+
+### Checkpoint: Smoothing contract
+- [ ] The focused tests identify the missing behavior without weakening existing
+  assertions.
+- [ ] Existing smoothing-adjacent tests and invalid-input conventions are
+  observable in the test runner.
+
+### Phase 2: Implement smoothing
+- [ ] Task 7: Implement and export a deterministic HC smoothing helper.
+- [ ] Task 8: Integrate smoothing into global macro-feature blending.
+
+### Checkpoint: Macro blending
+- [ ] HC smoothing, shelves, ridges, global bias, and tectonic metadata compose
+  correctly under the full Node test suite.
+
+### Phase 3: Complete verification
+- [ ] Task 9: Extend ridge/shelf invariants and perform browser acceptance.
+
+### Checkpoint: Complete
+- [ ] All spec success criteria pass.
+- [ ] No product code changes beyond the approved core and test surfaces.
+- [ ] A seeded globe shows smooth boundary transitions, visible margin ridges,
+  and continental shelf effects without spherical discontinuities.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| HC shrinkage parameters are ambiguous | Uneven smoothing or visually unstable output | Define one small parameter set in the pure helper and lock it with deterministic neighbor-delta assertions. |
+| Smoothing all crust elevations erases sea-floor or coast structure | Weak geological hierarchy | Apply bounded smoothing once, then restore the existing bounded shelf and ridge contributions. |
+| Repeated smoothing mutates or loses plate metadata | Incorrect inspection views and boundaries | Build non-mutating cell copies and assert plate, crust, neighbor, and boundary equality. |
+| Existing shelf/ridge tests only cover coarse fixtures | Hidden polar or seam defects | Add fixed mesh, polar, finite-value, and neighbor-continuity assertions. |
+| Browser libraries are unavailable in automation | Manual acceptance is inconclusive | Verify pure behavior with Node tests first; use the local page and a real browser check for final visual acceptance. |
