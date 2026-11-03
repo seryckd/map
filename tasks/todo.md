@@ -175,7 +175,7 @@ only in-scope fixes.
 
 ## Task 6: Add focused HC smoothing and integration regression tests
 
-**Status:** Not started
+**Status:** Complete; verified by RED then GREEN Node test runs.
 
 **Description:** Extend `src/tectonic-globe.test.mjs` with tests that specify
 deterministic HC smoothing, neighbor continuity, metadata preservation,
@@ -183,19 +183,19 @@ invalid pass counts, and composition with shelves, ridges, and global bias.
 The tests should fail for the missing behavior before implementation begins.
 
 **Acceptance criteria:**
-- [ ] A public pure smoothing helper is named and covered by positive tests.
-- [ ] Same input and pass count produce deeply equal output.
-- [ ] Different inputs produce different smoothed elevations.
-- [ ] Neighbor elevation continuity is bounded on fixed spherical meshes,
+- [x] A public pure smoothing helper is named and covered by positive tests.
+- [x] Same input and pass count produce deeply equal output.
+- [x] Different inputs produce different smoothed elevations.
+- [x] Neighbor elevation continuity is bounded on fixed spherical meshes,
   including polar cells.
-- [ ] Plate ID, crust type, neighbors, boundaries, and tectonic relief remain
+- [x] Plate ID, crust type, neighbors, boundaries, and tectonic relief remain
   unchanged.
-- [ ] Invalid cells arrays and pass counts throw `RangeError`.
+- [x] Invalid cells arrays and pass counts throw `RangeError`.
 
 **Verification:**
-- [ ] Run `node --test src/tectonic-globe.test.mjs` and confirm new focused
+- [x] Run `node --test src/tectonic-globe.test.mjs` and confirm new focused
   tests fail for the missing helper/integration behavior.
-- [ ] Confirm unrelated existing tests remain discoverable and runnable.
+- [x] Confirm unrelated existing tests remain discoverable and runnable.
 
 **Dependencies:** None
 

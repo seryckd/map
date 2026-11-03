@@ -8,7 +8,8 @@ import {
   getCellInspectionColor,
   getSurfaceElevation,
   generateIcosphereCells,
-  generatePlateTerrain
+  generatePlateTerrain,
+  smoothMacroElevations
 } from "./tectonic-globe-core.mjs";
 
 test("creates a random world seed from a 32-bit random value", () => {
@@ -254,6 +255,46 @@ test("global bias shifts sea level without changing rendered terrain relief", ()
         - getSurfaceElevation(highBias.cells[cell.index])
     ) < 1e-12);
   }
+});
+
+test("smooths macro elevations deterministically without changing spherical metadata", () => {
+  const cells = generateIcosphereCells("hc-smoothing", 2);
+  const terrain = generatePlateTerrain(cells, "hc-smoothing", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "hc-smoothing");
+  const peakIndex = tectonic.cells.reduce((highest, cell) =>
+    cell.elevation > tectonic.cells[highest].elevation ? cell.index : highest,
+  0);
+  const inputs = tectonic.cells.map(cell => ({
+    ...cell,
+    elevation: cell.index === peakIndex ? 1 : 0
+  }));
+
+  const result = smoothMacroElevations(inputs, 1);
+  const repeated = smoothMacroElevations(inputs, 1);
+
+  assert.deepEqual(result, repeated);
+  assert.ok(result.cells[result.cells[peakIndex].index].elevation < 1);
+  assert.ok(result.cells.every(cell => Number.isFinite(cell.elevation)));
+  for (const cell of result.cells) {
+    const original = inputs[cell.index];
+    assert.equal(cell.index, original.index);
+    assert.equal(cell.plateId, original.plateId);
+    assert.equal(cell.crustType, original.crustType);
+    assert.deepEqual(cell.neighbors, original.neighbors);
+    assert.deepEqual(cell.boundaries, original.boundaries);
+    assert.equal(cell.tectonicRelief, original.tectonicRelief);
+  }
+  assert.notDeepEqual(
+    result.cells.map(cell => cell.elevation),
+    inputs.map(cell => cell.elevation)
+  );
+});
+
+test("rejects invalid HC smoothing inputs and pass counts", () => {
+  assert.throws(() => smoothMacroElevations([], 1), RangeError);
+  assert.throws(() => smoothMacroElevations([{ index: 0 }], -1), RangeError);
+  assert.throws(() => smoothMacroElevations([{ index: 0 }], 3), RangeError);
+  assert.throws(() => smoothMacroElevations([{ index: 0 }], 1), RangeError);
 });
 
 test("provides deterministic terrain, plate, and boundary inspection colors", () => {
