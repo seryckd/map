@@ -237,7 +237,7 @@ a constrained deterministic pass count.
 
 ## Task 8: Integrate smoothing into global macro-feature blending
 
-**Status:** Not started
+**Status:** Complete; verified by integration and full Node test runs.
 
 **Description:** Update `applyGlobalShaping` to smooth tectonic elevations
 first, then calculate existing seed-derived ridges and crust-aware continental
@@ -245,16 +245,16 @@ shelves over that smoothed base. Preserve the existing `globalBias` and
 surface-elevation separation.
 
 **Acceptance criteria:**
-- [ ] `applyGlobalShaping` applies HC smoothing before ridge and shelf effects.
-- [ ] Shelf effects remain limited to oceanic cells near continental crust.
-- [ ] Ridge effects remain seed-driven and within the existing bounded range.
-- [ ] Global bias still shifts final elevation without changing underlying
+- [x] `applyGlobalShaping` applies HC smoothing before ridge and shelf effects.
+- [x] Shelf effects remain limited to oceanic cells near continental crust.
+- [x] Ridge effects remain seed-driven and within the existing bounded range.
+- [x] Global bias still shifts final elevation without changing underlying
   tectonic relief.
-- [ ] Browser inputs and public exports remain compatible.
+- [x] Browser inputs and public exports remain compatible.
 
 **Verification:**
-- [ ] Run `node --test src/tectonic-globe.test.mjs`.
-- [ ] Confirm determinism, shelf, ridge, bias, and boundary tests pass together.
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+- [x] Confirm determinism, shelf, ridge, bias, and boundary tests pass together.
 
 **Dependencies:** Task 7
 

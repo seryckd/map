@@ -467,6 +467,7 @@ export function applyGlobalShaping(cells, seed, globalBias = 0) {
     throw new RangeError("Global elevation bias must be a number from -0.5 to 0.5.");
   }
 
+  const smoothed = smoothMacroElevations(cells, 1).cells;
   const random = createRandom(`${seed}:macro-features`);
   const ridgeFields = Array.from({ length: 4 }, () => {
     const z = random() * 2 - 1;
@@ -508,7 +509,7 @@ export function applyGlobalShaping(cells, seed, globalBias = 0) {
       ))) - 1;
     }, 0) / ridgeFields.length;
     const ridgeEffect = ridgeSignal * ridgeWeight * 0.035;
-    const baseElevation = cell.elevation;
+    const baseElevation = smoothed[cell.index].elevation;
     return {
       ...cell,
       shelfEffect,

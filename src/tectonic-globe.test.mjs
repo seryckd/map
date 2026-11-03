@@ -297,6 +297,19 @@ test("rejects invalid HC smoothing inputs and pass counts", () => {
   assert.throws(() => smoothMacroElevations([{ index: 0 }], 1), RangeError);
 });
 
+test("global shaping blends features over the HC-smoothed base elevation", () => {
+  const cells = generateIcosphereCells("hc-integration", 3);
+  const terrain = generatePlateTerrain(cells, "hc-integration", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "hc-integration");
+  const smoothed = smoothMacroElevations(tectonic.cells, 1).cells;
+  const shaped = applyGlobalShaping(tectonic.cells, "hc-integration", 0);
+
+  for (const cell of shaped.cells) {
+    const blendedBase = cell.elevation - cell.shelfEffect - cell.ridgeEffect;
+    assert.ok(Math.abs(blendedBase - smoothed[cell.index].elevation) < 1e-12);
+  }
+});
+
 test("provides deterministic terrain, plate, and boundary inspection colors", () => {
   const cells = generateIcosphereCells("inspection-world", 2);
   const terrain = generatePlateTerrain(cells, "inspection-world", 0.4);
