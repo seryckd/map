@@ -345,24 +345,24 @@ preservation.
 
 ## Task 11: Add the global-shaping checkbox control
 
-**Status:** Not started
+**Status:** Complete; verified in the standalone page and Node suite.
 
 **Description:** Add a checkbox to the standalone toolbar, default it to
 enabled, pass its state to `applyGlobalShaping`, and disable the global-bias
 slider while shaping is off.
 
 **Acceptance criteria:**
-- [ ] The toolbar contains an accessible checked-by-default "Global shaping"
+- [x] The toolbar contains an accessible checked-by-default "Global shaping"
   checkbox.
-- [ ] Switching the checkbox regenerates the globe.
-- [ ] Unchecked state disables the global-bias slider and passes disabled mode
+- [x] Switching the checkbox regenerates the globe.
+- [x] Unchecked state disables the global-bias slider and passes disabled mode
   to the core function.
-- [ ] Checked state re-enables the slider and restores current shaping behavior.
-- [ ] Initialization errors include the new checkbox in safe control disabling.
+- [x] Checked state re-enables the slider and restores current shaping behavior.
+- [x] Initialization errors include the new checkbox in safe control disabling.
 
 **Verification:**
-- [ ] Run the Node suite after code changes.
-- [ ] Start the standalone page and confirm the control is visible and operable.
+- [x] Run the Node suite after code changes.
+- [x] Start the standalone page and confirm the control is visible and operable.
 
 **Dependencies:** Task 10
 

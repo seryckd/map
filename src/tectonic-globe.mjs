@@ -15,6 +15,7 @@ const continentalInput = document.getElementById("continental-proportion");
 const continentalValue = document.getElementById("continental-value");
 const globalBiasInput = document.getElementById("global-bias");
 const globalBiasValue = document.getElementById("global-bias-value");
+const globalShapingInput = document.getElementById("global-shaping");
 const inspectionViewInput = document.getElementById("inspection-view");
 const viewLegend = document.getElementById("view-legend");
 const generateButton = document.getElementById("generate");
@@ -182,7 +183,8 @@ function generate() {
     const shapedTerrain = applyGlobalShaping(
       tectonicTerrain.cells,
       seed,
-      Number(globalBiasInput.value) / 100
+      Number(globalBiasInput.value) / 100,
+      globalShapingInput.checked
     );
     currentCells = shapedTerrain.cells;
     currentBoundaries = tectonicTerrain.boundaries;
@@ -252,6 +254,10 @@ async function initialize() {
       globalBiasValue.value = `${globalBiasInput.value}%`;
     });
     globalBiasInput.addEventListener("change", generate);
+    globalShapingInput.addEventListener("change", () => {
+      globalBiasInput.disabled = !globalShapingInput.checked;
+      generate();
+    });
     inspectionViewInput.addEventListener("change", updateInspectionView);
     seedInput.addEventListener("keydown", event => {
       if (event.key === "Enter") generate();
@@ -271,6 +277,7 @@ async function initialize() {
     randomSeedButton.disabled = true;
     continentalInput.disabled = true;
     globalBiasInput.disabled = true;
+    globalShapingInput.disabled = true;
     inspectionViewInput.disabled = true;
   }
 }
