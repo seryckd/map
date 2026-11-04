@@ -503,22 +503,22 @@ subdivision into a pure generation helper while preserving existing exports.
 
 ## Task 16: Render adaptive detail in the standalone page
 
-**Status:** Not started
+**Status:** Complete; the standalone page now renders through the adaptive shaping pipeline.
 
 **Description:** Use the adaptive cell array in the browser geometry pipeline
 and pass shaping toggle state through generation.
 
 **Acceptance criteria:**
-- [ ] Enabled mode renders irregular triangle sizes near feature boundaries.
-- [ ] Disabled mode renders the coarse raw tectonic mesh with no adaptive pass.
-- [ ] Terrain, plate, and boundary inspection views render refined children.
-- [ ] The toggle regenerates without losing orbit controls or changing the seed.
-- [ ] No product dependency or framework is added.
+- [x] Enabled mode renders irregular triangle sizes near feature boundaries.
+- [x] Disabled mode renders the coarse raw tectonic mesh with no adaptive pass.
+- [x] Terrain, plate, and boundary inspection views render refined children.
+- [x] The toggle regenerates without losing orbit controls or changing the seed.
+- [x] No product dependency or framework is added.
 
 **Verification:**
-- [ ] Serve with `python3 -m http.server 4173`.
-- [ ] Open the standalone page and inspect enabled and disabled fixed-seed states.
-- [ ] Confirm the checkbox, bias slider, and inspection view remain operable.
+- [x] Serve with `python3 -m http.server 4173`.
+- [x] Open the standalone page and inspect enabled and disabled fixed-seed states.
+- [x] Confirm the checkbox, bias slider, and inspection view remain operable.
 
 **Dependencies:** Task 15
 

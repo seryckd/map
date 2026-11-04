@@ -2,7 +2,7 @@ import {
   applyTectonicRelief,
   generateIcosphereCells,
   generatePlateTerrain,
-  applyGlobalShaping,
+  applyAdaptiveGlobalShaping,
   createRandomSeed,
   getCellInspectionColor,
   getSurfaceElevation
@@ -97,9 +97,15 @@ function createBoundaryGeometry(cells, boundaries) {
   };
   let offset = 0;
   for (const boundary of boundaries) {
-    const cellA = cells[boundary.cellA];
-    const cellB = cells[boundary.cellB];
-    const sharedVertices = cellA.vertices.filter(vertex => cellB.vertices.includes(vertex));
+    const findSourceCell = sourceIndex => cells.find(cell =>
+      (cell.sourceIndex ?? cell.index) === sourceIndex);
+    const cellA = findSourceCell(boundary.cellA);
+    const cellB = findSourceCell(boundary.cellB);
+    if (!cellA || !cellB) continue;
+    const vertexKey = vertex => `${vertex.x},${vertex.y},${vertex.z}`;
+    const cellAVertices = new Set(cellA.vertices.map(vertexKey));
+    const sharedVertices = cellB.vertices.filter(vertex =>
+      cellAVertices.has(vertexKey(vertex)));
     const color = boundaryColors[boundary.type];
     for (const vertex of sharedVertices) {
       const key = `${vertex.x},${vertex.y},${vertex.z}`;
@@ -180,7 +186,7 @@ function generate() {
       Number(continentalInput.value) / 100
     );
     const tectonicTerrain = applyTectonicRelief(platedCells, plates, seed);
-    const shapedTerrain = applyGlobalShaping(
+    const shapedTerrain = applyAdaptiveGlobalShaping(
       tectonicTerrain.cells,
       seed,
       Number(globalBiasInput.value) / 100,
