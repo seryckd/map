@@ -30,7 +30,6 @@ Background: [goal](goal.md)
       - Exponential Bias: Raise values to a power (h^2 or h^3) to sharply separate shallow water from high land.
       - Radial Gradients: Multiply height values by a distance-from-center mask if you are generating isolated island continents surrounded by an infinite ocean.
     __Result__: A clean, intentional distribution of continents rather than a chaotic, evenly scattered noise field.
-
   
   5. Macro-Feature Blending (Ridged Noise & Shelves)
      __Action__: Add geological realism to the continental edges.
