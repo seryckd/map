@@ -510,6 +510,137 @@ export function calculateAdaptiveFeatureScore(cells, index, enabled = true) {
   return Math.max(0, Math.min(1, score));
 }
 
+export function adaptiveSubdivideCells(cells, refinementIndices, enabled = true) {
+  if (!Array.isArray(cells) || cells.length === 0) {
+    throw new RangeError("Spherical cells are required for adaptive subdivision.");
+  }
+  if (!(refinementIndices instanceof Set)) {
+    throw new RangeError("Adaptive refinement indices must be provided as a Set.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new RangeError("Adaptive subdivision enabled state must be a boolean.");
+  }
+
+  for (const index of refinementIndices) {
+    if (!Number.isInteger(index) || index < 0 || index >= cells.length) {
+      throw new RangeError("Adaptive refinement indices must reference valid spherical cells.");
+    }
+  }
+  if (!enabled) {
+    return {
+      cells: cells.map((cell, index) => ({
+        ...cell,
+        index,
+        neighbors: [...cell.neighbors].sort((left, right) => left - right)
+      }))
+    };
+  }
+
+  const output = [];
+  for (const [sourceIndex, cell] of cells.entries()) {
+    if (!Number.isInteger(cell.index)
+      || !Array.isArray(cell.vertices)
+      || cell.vertices.length !== 3
+      || !Array.isArray(cell.neighbors)
+      || !Number.isFinite(cell.elevation)) {
+      throw new RangeError("Every adaptive cell must provide index, vertices, neighbors, and elevation.");
+    }
+
+    if (!refinementIndices.has(sourceIndex)) {
+      output.push({ ...cell, sourceIndex: sourceIndex });
+      continue;
+    }
+
+    const [a, b, c] = cell.vertices;
+    const ab = normalize({
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      z: (a.z + b.z) / 2
+    });
+    const bc = normalize({
+      x: (b.x + c.x) / 2,
+      y: (b.y + c.y) / 2,
+      z: (b.z + c.z) / 2
+    });
+    const ca = normalize({
+      x: (c.x + a.x) / 2,
+      y: (c.y + a.y) / 2,
+      z: (c.z + a.z) / 2
+    });
+
+    const childVertices = [
+      [a, ab, ca],
+      [b, bc, ab],
+      [c, ca, bc],
+      [ab, bc, ca]
+    ];
+    for (const vertices of childVertices) {
+      const center = normalize({
+        x: vertices[0].x + vertices[1].x + vertices[2].x,
+        y: vertices[0].y + vertices[1].y + vertices[2].y,
+        z: vertices[0].z + vertices[1].z + vertices[2].z
+      });
+      output.push({
+        ...cell,
+        sourceIndex,
+        parentIndex: sourceIndex,
+        center,
+        vertices,
+        neighbors: []
+      });
+    }
+  }
+
+  const neighbors = output.map(() => new Set());
+  const vertexKey = vertex => [
+    vertex.x.toFixed(12),
+    vertex.y.toFixed(12),
+    vertex.z.toFixed(12)
+  ].join(":");
+  const edgeOwners = new Map();
+
+  output.forEach((cell, cellIndex) => {
+    const [a, b, c] = cell.vertices;
+    for (const [start, end] of [[a, b], [b, c], [c, a]]) {
+      const startKey = vertexKey(start);
+      const endKey = vertexKey(end);
+      const key = startKey < endKey
+        ? `${startKey}|${endKey}`
+        : `${endKey}|${startKey}`;
+      const owner = edgeOwners.get(key);
+      if (owner === undefined) {
+        edgeOwners.set(key, cellIndex);
+      } else {
+        neighbors[cellIndex].add(owner);
+        neighbors[owner].add(cellIndex);
+      }
+    }
+  });
+
+  for (let left = 0; left < cells.length; left++) {
+    for (const right of cells[left].neighbors) {
+      if (right <= left) continue;
+      const leftCells = output.map((cell, index) =>
+        cell.sourceIndex === left ? index : -1).filter(index => index >= 0);
+      const rightCells = output.map((cell, index) =>
+        cell.sourceIndex === right ? index : -1).filter(index => index >= 0);
+      for (const leftIndex of leftCells) {
+        for (const rightIndex of rightCells) {
+          neighbors[leftIndex].add(rightIndex);
+          neighbors[rightIndex].add(leftIndex);
+        }
+      }
+    }
+  }
+
+  const refined = output.map((cell, index) => ({
+    ...cell,
+    index,
+    neighbors: [...neighbors[index]].sort((left, right) => left - right)
+  }));
+  return { cells: refined };
+}
+
 export function applyGlobalShaping(cells, seed, globalBias = 0, enabled = true) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for global shaping.");

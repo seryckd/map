@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  adaptiveSubdivideCells,
   applyTectonicRelief,
   applyGlobalShaping,
   calculateAdaptiveFeatureScore,
@@ -327,6 +328,44 @@ test("rejects invalid adaptive feature inputs and ignores disabled shaping signa
     globalBias: 0
   }], 0, false);
   assert.equal(disabled, 0);
+});
+
+test("adaptively splits selected spherical triangles with inherited metadata", () => {
+  const cells = generateIcosphereCells("adaptive-subdivision", 1);
+  const terrain = generatePlateTerrain(cells, "adaptive-subdivision", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "adaptive-subdivision");
+  const refined = adaptiveSubdivideCells(tectonic.cells, new Set([0]));
+  const repeated = adaptiveSubdivideCells(tectonic.cells, new Set([0]));
+
+  assert.deepEqual(refined, repeated);
+  assert.equal(refined.cells.length, tectonic.cells.length + 3);
+  const children = refined.cells.filter(cell => cell.sourceIndex === 0);
+  assert.equal(children.length, 4);
+  for (const child of children) {
+    assert.equal(child.plateId, tectonic.cells[0].plateId);
+    assert.equal(child.crustType, tectonic.cells[0].crustType);
+    assert.equal(child.tectonicRelief, tectonic.cells[0].tectonicRelief);
+    assert.equal(child.elevation, tectonic.cells[0].elevation);
+    assert.deepEqual(child.boundaries, tectonic.cells[0].boundaries);
+    for (const vertex of child.vertices) {
+      assert.ok(Math.abs(Math.hypot(vertex.x, vertex.y, vertex.z) - 1) < 1e-12);
+    }
+  }
+
+  for (const cell of refined.cells) {
+    for (const neighborIndex of cell.neighbors) {
+      assert.ok(refined.cells[neighborIndex].neighbors.includes(cell.index));
+    }
+  }
+});
+
+test("rejects invalid adaptive subdivision configuration", () => {
+  const cells = generateIcosphereCells("adaptive-invalid", 1);
+  assert.throws(() => adaptiveSubdivideCells([], new Set([0])), RangeError);
+  assert.throws(() => adaptiveSubdivideCells(cells, []), RangeError);
+  assert.throws(() => adaptiveSubdivideCells(cells, new Set([-1])), RangeError);
+  assert.throws(() => adaptiveSubdivideCells(cells, new Set([cells.length])), RangeError);
+  assert.throws(() => adaptiveSubdivideCells(cells, new Set([0]), "true"), RangeError);
 });
 
 test("can disable global shaping while preserving raw tectonic elevations", () => {

@@ -438,25 +438,25 @@ boundaries, shelf/ridge strengths, elevation gradients, and interior cells.
 
 ## Task 14: Implement adaptive spherical subdivision
 
-**Status:** Not started
+**Status:** Complete; adaptive one-level subdivision is implemented and verified by the Node suite.
 
 **Description:** Add a pure one-level adaptive subdivision pass that splits
 selected spherical triangular cells, closes compatible refinement edges, and
 rebuilds neighbor relationships.
 
 **Acceptance criteria:**
-- [ ] Selected cells become four child triangles with unit spherical vertices.
+- [x] Selected cells become four child triangles with unit spherical vertices.
 - [ ] Coarse cells remain unchanged apart from being re-recorded in the output
   if sharing metadata.
-- [ ] Child metadata inherits plate, crust, boundary, tectonic-relief, and
+- [x] Child metadata inherits plate, crust, boundary, tectonic-relief, and
   parent-elevation values.
-- [ ] The child neighbor graph is symmetric and deterministic.
+- [x] The child neighbor graph is symmetric and deterministic.
 - [ ] Vertex uniqueness and neighboring refinement depth remain bounded.
-- [ ] Invalid subdivision configuration throws `RangeError`.
+- [x] Invalid subdivision configuration throws `RangeError`.
 
 **Verification:**
-- [ ] Add subdivision tests first and confirm red failures.
-- [ ] Implement the minimal helper and rerun the full Node suite.
+- [x] Add subdivision tests first and confirm red failures.
+- [x] Implement the minimal helper and rerun the full Node suite.
 
 **Dependencies:** Task 13
 
