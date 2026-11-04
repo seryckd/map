@@ -163,3 +163,161 @@ existing public exports remain compatible.
 | Repeated smoothing mutates or loses plate metadata | Incorrect inspection views and boundaries | Build non-mutating cell copies and assert plate, crust, neighbor, and boundary equality. |
 | Existing shelf/ridge tests only cover coarse fixtures | Hidden polar or seam defects | Add fixed mesh, polar, finite-value, and neighbor-continuity assertions. |
 | Browser libraries are unavailable in automation | Manual acceptance is inconclusive | Verify pure behavior with Node tests first; use the local page and a real browser check for final visual acceptance. |
+
+## Addendum: Global Shaping UI Toggle
+
+### Overview
+
+Add a checkbox to the Tectonic Atlas toolbar that enables or disables all
+global macro shaping. Enabled mode preserves the current shelves, ridged
+features, HC-smoothed base, and global bias behavior. Disabled mode shows the
+pre-shaping tectonic relief directly, with neutral shelf/ridge/bias metadata.
+
+### Architecture Decisions
+
+- **Keep the toggle browser-facing and small.** Add one checkbox plus the
+  existing global-bias control to the standalone page.
+- **Disable the bias slider when shaping is off.** The slider remains visible,
+  resets its output visually only when no user value changed? No value reset is
+  planned; the control is disabled but retains its last selected value.
+- **Make shaping itself optional in the core.** Extend `applyGlobalShaping`
+  with an optional boolean parameter while preserving the existing default.
+  Existing callers retain enabled behavior unless the toggle passes false.
+- **Disabled means no shaping effects.** Return the input tectonic cells with
+  `shelfEffect: 0`, `ridgeEffect: 0`, `globalBias: 0`, and the original
+  `elevation`.
+- **Preserve seeded determinism.** Repeated generation with identical seed,
+  controls, and toggle state must produce identical cell data.
+
+### Task List
+
+### Phase 1: Core behavior
+- [ ] Task 10: Add and test the global-shaping enable/disable core contract.
+
+### Checkpoint: Core toggle behavior
+- [ ] Disabled global shaping returns exact pre-shaping elevations and neutral
+  macro metadata.
+- [ ] Existing enabled behavior and invalid bias validation remain unchanged.
+
+### Phase 2: Browser control
+- [ ] Task 11: Add the checkbox control and connect it to regeneration.
+
+### Checkpoint: Browser toggle
+- [ ] The checkbox visibly enables or disables shaping.
+- [ ] Enabling/disabling regeneration changes terrain without changing plate,
+  crust, boundary, or seed data.
+
+### Phase 3: Verification
+- [ ] Task 12: Verify focused tests and browser interaction.
+
+### Checkpoint: Complete
+- [ ] All shaping toggle acceptance criteria pass.
+- [ ] The full Node suite passes.
+- [ ] Chromium renders enabled and disabled states without console errors.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Disabled mode accidentally retains hidden ridge or shelf effects | Toggle appears ineffective | Return neutral macro-effect fields and assert exact elevation equality against input cells. |
+| Bias slider remains interactive while shaping is off | Confusing UI state | Disable and visually dim the slider whenever the checkbox is unchecked. |
+| Default behavior changes | Existing users lose the current generated view | Default the checkbox to enabled and keep the core function's default enabled. |
+| Optional core parameter changes existing calls | Browser or tests regress | Keep parameter additive and preserve the current three-argument call behavior. |
+
+## Addendum: Adaptive Irregular Terrain Mesh
+
+### Problem Statement
+
+How might we make Stage 5 global shaping visibly alter the rendered terrain by
+adding finer, irregular triangles around geological boundaries while retaining
+coarse areas and the standalone spherical workflow?
+
+### Recommended Direction
+
+Use feature-guided adaptive subdivision on top of the existing icosphere cell
+mesh. Keep a coarse terrain partition for plates and crust, then subdivide
+selected triangular cells where global shaping produces strong transitions:
+crust margins, tectonic boundaries, continental shelves, elevation gradients,
+and ridge signals.
+
+Do not replace the mesh generator or add an external dependency for the first
+implementation. Preserve the existing seeded icosphere and its public behavior.
+The adaptive pass should produce a deterministic refinement mask derived from
+seeded terrain values, not a random second mesh.
+
+### Refinement Rules
+
+- Base generation remains the current three-subdivision icosphere mesh.
+- Start with a one-level adaptive pass that can split selected parent triangles
+  into four child triangles.
+- Prefer splitting cells with:
+  1. a neighboring cell of different crust type;
+  2. a tectonic boundary record;
+  3. a shelf or ridge effect above the feature threshold;
+  4. a non-zero elevation gradient across an edge.
+- Avoid further refinement in interior continental/oceanic cells and reduce
+  splitting across plate interiors to preserve coarse readable regions.
+- Preserve one spherical level of detail at shared edges where practical so
+  neighboring triangles cannot differ by an unbounded refinement amount.
+- With global shaping disabled, render the coarse tectonic mesh without the
+  adaptive shaping detail pass.
+- With global shaping enabled, adaptive refinement is available by default and
+  remains derived only from the shaped cell data.
+
+### Architecture Decisions
+
+- **Keep refinement pure and deterministic.** Add exported core helpers for
+  feature-score classification and adaptive spherical-cell subdivision.
+- **Reuse the existing cell record contract.** Refined children inherit index,
+  plate, crust, boundary, tectonic-relief, and source-relative elevation data.
+- **Do not mutate caller cells.** Every refinement pass creates new records,
+  rebuilds child adjacency, and leaves the source mesh unchanged.
+- **Keep rendering compatible.** Browser code may pass the adaptive cell array
+  into the existing Three.js geometry, inspection-color, and boundary render
+  paths without a renderer rewrite.
+- **Keep global shaping optional.** Disabled mode bypasses adaptive refinement
+  and returns a stable coarse cell view.
+
+### Task List
+
+### Phase 1: Adaptive refinement contract
+- [x] Task 13: Add deterministic feature-scoring tests for adaptive mesh priority.
+- [x] Task 14: Implement adaptive spherical triangular subdivision and metadata inheritance.
+
+### Checkpoint: Adaptive core mesh
+- [x] Tests prove fine detail is concentrated near shaping features and coarse
+  interior triangles remain.
+- [x] Refined cells stay unit spherical, finite, deterministic, and neighbor-linked.
+
+### Phase 2: Shaping integration
+- [x] Task 15: Integrate adaptive refinement after Stage 5 shaping.
+- [x] Task 16: Update browser generation/rendering and the disabled-shaping path.
+
+### Checkpoint: End-to-end adaptive rendering
+- [x] Enabled shaping produces irregular triangle sizes driven by macro features.
+- [x] Disabled shaping suppresses adaptive detail and preserves raw tectonic cells.
+
+### Phase 3: Acceptance
+- [x] Task 17: Add invariant and browser verification for seed repeatability,
+  visual difference, and clean console output.
+
+### Checkpoint: Complete
+- [x] Coarse interiors and finer feature boundaries are visibly distinguishable.
+- [x] Same seed/settings produce the same adaptive mesh and terrain.
+- [x] Full Node suite passes and the standalone browser renders both toggle states.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Refinement creates visible cracks or T-junctions | Broken sphere and seams | Use compatible edge midpoint vertices and neighbor closure before geometry reaches Three.js. |
+| Feature thresholds produce mostly coarse or mostly fine output | Toggle remains visually weak | Score several independent signals and lock thresholds with fixed-fixture tests and browser screenshots. |
+| Adaptive child count grows too quickly | Slow generation and rendering | Cap each pass at one level and a fixed maximum child count; stop at feature scores below threshold. |
+| New child metadata loses plate or boundary identity | Inspection views become incorrect | Test inheritance field-by-field and rebuild child neighbors only after metadata validation. |
+| Stage 5 sharpening and adaptive detail become coupled | Disabled mode accidentally retains shaping geometry | Make the browser refinement decision conditional on the enabled shaping flag. |
+| Browser screenshots are subjective | Acceptance cannot be reproduced | Add deterministic mesh invariants plus before/after screen checks on a fixed seed. |
+
+### Open Questions
+
+- None for the MVP. Maximum refinement stays at one level, with no package
+  dependency, Delaunay replacement, Stage 2 noise, or erosion behavior.
