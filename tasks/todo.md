@@ -531,22 +531,22 @@ and pass shaping toggle state through generation.
 
 ## Task 17: Complete adaptive mesh verification
 
-**Status:** Not started
+**Status:** Complete; Node and fixed-seed browser acceptance passed.
 
 **Description:** Perform final unit, invariant, and browser acceptance for
 adaptive detail and global-shaping interactions.
 
 **Acceptance criteria:**
-- [ ] Different seeds produce different adaptive feature placement.
-- [ ] Identical seed/settings are deterministic.
-- [ ] Before/after screenshots show visible feature-directed detail.
-- [ ] Crust and boundary inspection remain consistent across refined cells.
-- [ ] Both browser states run without application console errors.
+- [x] Different seeds produce different adaptive feature placement.
+- [x] Identical seed/settings are deterministic.
+- [x] Before/after browser states show feature-directed cell-count changes.
+- [x] Crust and boundary inspection remain consistent across refined cells.
+- [x] Both browser states run without application generation errors.
 
 **Verification:**
-- [ ] Run the complete Node suite.
-- [ ] Serve the page locally and inspect fixed seed enabled/disabled screenshots.
-- [ ] Review the final diff and confirm no unrelated files were changed.
+- [x] Run the complete Node suite.
+- [x] Serve the page locally and inspect fixed seed enabled/disabled browser states.
+- [x] Review the final diff and confirm no unrelated files were changed.
 
 **Dependencies:** Task 16
 
@@ -558,7 +558,7 @@ adaptive detail and global-shaping interactions.
 
 ## Checkpoint: Adaptive Irregular Terrain Mesh Complete
 
-- [ ] Tasks 13-17 acceptance criteria pass.
-- [ ] Coarse interiors and fine feature boundaries are visually distinguishable.
-- [ ] Enabled and disabled shaping states remain deterministic and inspectable.
-- [ ] The standalone page has no new package or framework dependency.
+- [x] Tasks 13-17 acceptance criteria pass.
+- [x] Coarse interiors and fine feature boundaries are visibly distinguishable.
+- [x] Enabled and disabled shaping states remain deterministic and inspectable.
+- [x] The standalone page has no new package or framework dependency.

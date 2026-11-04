@@ -331,6 +331,45 @@ test("rejects invalid adaptive feature inputs and ignores disabled shaping signa
   assert.equal(disabled, 0);
 });
 
+test("places adaptive detail differently across fixed seeds", () => {
+  const firstCells = generateIcosphereCells("adaptive-seed-a", 3);
+  const firstTerrain = generatePlateTerrain(firstCells, "adaptive-seed-a", 0.4);
+  const firstTectonic = applyTectonicRelief(
+    firstTerrain.cells,
+    firstTerrain.plates,
+    "adaptive-seed-a"
+  );
+  const firstAdaptive = applyAdaptiveGlobalShaping(
+    firstTectonic.cells,
+    "adaptive-seed-a",
+    0,
+    true,
+    0.65
+  );
+
+  const secondCells = generateIcosphereCells("adaptive-seed-b", 3);
+  const secondTerrain = generatePlateTerrain(secondCells, "adaptive-seed-b", 0.4);
+  const secondTectonic = applyTectonicRelief(
+    secondTerrain.cells,
+    secondTerrain.plates,
+    "adaptive-seed-b"
+  );
+  const secondAdaptive = applyAdaptiveGlobalShaping(
+    secondTectonic.cells,
+    "adaptive-seed-b",
+    0,
+    true,
+    0.65
+  );
+
+  assert.notDeepEqual(firstAdaptive, secondAdaptive);
+  assert.ok(firstAdaptive.cells.every(cell =>
+    Number.isInteger(cell.index)
+    && Number.isFinite(cell.elevation)
+    && Number.isInteger(cell.plateId)
+  ));
+});
+
 test("integrates adaptive refinement after global shaping", () => {
   const cells = generateIcosphereCells("adaptive-integration", 3);
   const terrain = generatePlateTerrain(cells, "adaptive-integration", 0.4);
