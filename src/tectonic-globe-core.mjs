@@ -459,6 +459,57 @@ export function smoothMacroElevations(cells, passes = 1) {
   };
 }
 
+export function calculateAdaptiveFeatureScore(cells, index, enabled = true) {
+  if (!Array.isArray(cells) || cells.length === 0) {
+    throw new RangeError("Spherical cells are required for adaptive feature scoring.");
+  }
+  if (!Number.isInteger(index) || index < 0 || index >= cells.length) {
+    throw new RangeError("Adaptive feature index must reference a valid spherical cell.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new RangeError("Adaptive feature scoring enabled state must be a boolean.");
+  }
+  if (!enabled) return 0;
+
+  const cell = cells[index];
+  if (!Number.isInteger(cell.index)
+    || !Array.isArray(cell.neighbors)
+    || !Array.isArray(cell.boundaries || [])
+    || !Number.isFinite(cell.elevation)
+    || !["continental", "oceanic"].includes(cell.crustType)) {
+    throw new RangeError("Every cell must provide index, neighbors, elevation, crust, and boundaries.");
+  }
+
+  let score = cell.boundaries.length > 0 ? 0.3 : 0;
+  let hasCrustMargin = false;
+  let elevationGradient = 0;
+
+  for (const neighborIndex of cell.neighbors) {
+    if (!Number.isInteger(neighborIndex)
+      || neighborIndex < 0
+      || neighborIndex >= cells.length) {
+      throw new RangeError("Every adaptive feature neighbor must reference a valid cell.");
+    }
+    const neighbor = cells[neighborIndex];
+    if (!["continental", "oceanic"].includes(neighbor.crustType)
+      || !Number.isFinite(neighbor.elevation)) {
+      throw new RangeError("Every adaptive feature neighbor must provide crust and elevation.");
+    }
+    if (neighbor.crustType !== cell.crustType) hasCrustMargin = true;
+    elevationGradient = Math.max(
+      elevationGradient,
+      Math.abs(cell.elevation - neighbor.elevation)
+    );
+  }
+
+  if (hasCrustMargin) score += 0.4;
+  score += elevationGradient;
+  if (Number.isFinite(cell.shelfEffect)) score += Math.abs(cell.shelfEffect) * 2;
+  if (Number.isFinite(cell.ridgeEffect)) score += Math.abs(cell.ridgeEffect) * 4;
+
+  return Math.max(0, Math.min(1, score));
+}
+
 export function applyGlobalShaping(cells, seed, globalBias = 0, enabled = true) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for global shaping.");

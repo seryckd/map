@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   applyTectonicRelief,
   applyGlobalShaping,
+  calculateAdaptiveFeatureScore,
   createRandomSeed,
   getCellInspectionColor,
   getSurfaceElevation,
@@ -240,6 +241,92 @@ test("rejects an invalid global elevation bias", () => {
   assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", -1), RangeError);
   assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", 1), RangeError);
   assert.throws(() => applyGlobalShaping(tectonic.cells, "global-world", 0, "false"), RangeError);
+});
+
+test("scores adaptive detail from deterministic geological feature signals", () => {
+  const cells = [
+    {
+      index: 0,
+      center: { x: 1, y: 0, z: 0 },
+      vertices: [],
+      neighbors: [1, 2],
+      crustType: "continental",
+      elevation: 0.3,
+      boundaries: [{ type: "convergent" }],
+      shelfEffect: 0,
+      ridgeEffect: 0.035,
+      globalBias: 0.2
+    },
+    {
+      index: 1,
+      center: { x: 0.8, y: 0.6, z: 0 },
+      vertices: [],
+      neighbors: [0],
+      crustType: "oceanic",
+      elevation: 0.05,
+      boundaries: [],
+      shelfEffect: 0.07,
+      ridgeEffect: 0,
+      globalBias: 0.2
+    },
+    {
+      index: 2,
+      center: { x: 0.8, y: -0.6, z: 0 },
+      vertices: [],
+      neighbors: [0],
+      crustType: "continental",
+      elevation: 0.2,
+      boundaries: [],
+      shelfEffect: 0,
+      ridgeEffect: 0,
+      globalBias: 0.2
+    }
+  ];
+
+  const feature = calculateAdaptiveFeatureScore(cells, 0);
+  const strongerShelf = calculateAdaptiveFeatureScore([
+    ...cells.slice(0, 1),
+    { ...cells[1], shelfEffect: 0.07 },
+    ...cells.slice(2)
+  ], 1);
+  const strongerRidge = calculateAdaptiveFeatureScore([
+    { ...cells[0], ridgeEffect: 0.035 },
+    ...cells.slice(1)
+  ], 0);
+  const interior = calculateAdaptiveFeatureScore([
+    { ...cells[0], crustType: "continental", neighbors: [], boundaries: [], ridgeEffect: 0, shelfEffect: 0, elevation: 0 }
+  ], 0);
+
+  assert.ok(feature > 0);
+  assert.ok(strongerShelf > calculateAdaptiveFeatureScore([
+    ...cells.slice(0, 1),
+    { ...cells[1], shelfEffect: 0 },
+    ...cells.slice(2)
+  ], 1));
+  assert.ok(strongerRidge > calculateAdaptiveFeatureScore([
+    { ...cells[0], ridgeEffect: 0 },
+    ...cells.slice(1)
+  ], 0));
+  assert.ok(feature > interior);
+});
+
+test("rejects invalid adaptive feature inputs and ignores disabled shaping signals", () => {
+  assert.throws(() => calculateAdaptiveFeatureScore([], 0), RangeError);
+  assert.throws(() => calculateAdaptiveFeatureScore([{ index: 0 }], 0), RangeError);
+  assert.throws(() => calculateAdaptiveFeatureScore([{ index: 0, neighbors: [], elevation: 0 }], 1), RangeError);
+  assert.throws(() => calculateAdaptiveFeatureScore([{ index: 0, neighbors: [], elevation: 0 }], 0, "true"), RangeError);
+
+  const disabled = calculateAdaptiveFeatureScore([{
+    index: 0,
+    neighbors: [],
+    boundaries: [],
+    crustType: "oceanic",
+    elevation: 0,
+    shelfEffect: 0,
+    ridgeEffect: 0,
+    globalBias: 0
+  }], 0, false);
+  assert.equal(disabled, 0);
 });
 
 test("can disable global shaping while preserving raw tectonic elevations", () => {

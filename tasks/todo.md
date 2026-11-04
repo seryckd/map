@@ -407,3 +407,158 @@ console.
 - [x] Enabled mode remains the default and preserves existing behavior.
 - [x] Disabled mode exposes raw tectonic relief without shelves, ridges, bias, or
   HC reshaping.
+
+## Task 13: Add adaptive feature-priority tests
+
+**Status:** Complete; adaptive feature scoring is implemented and verified by the Node suite.
+
+**Description:** Specify how Stage 5 shaping signals determine triangular
+refinement priority. Add fixed-fixture Node tests for crust margins, tectonic
+boundaries, shelf/ridge strengths, elevation gradients, and interior cells.
+
+**Acceptance criteria:**
+- [x] A deterministic exported feature-priority helper rejects invalid cells.
+- [x] Crust-margin and tectonic-boundary cells score higher than interior cells.
+- [x] Stronger shelf, ridge, and elevation-gradient signals increase priority.
+- [x] Scores and threshold decisions are stable for identical inputs and seeds.
+- [x] Global-shaping-disabled cells receive no adaptive priority from
+  shelf/ridge/bias metadata.
+
+**Verification:**
+- [x] Add focused tests and confirm they fail red before implementation.
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Task 14: Implement adaptive spherical subdivision
+
+**Status:** Not started
+
+**Description:** Add a pure one-level adaptive subdivision pass that splits
+selected spherical triangular cells, closes compatible refinement edges, and
+rebuilds neighbor relationships.
+
+**Acceptance criteria:**
+- [ ] Selected cells become four child triangles with unit spherical vertices.
+- [ ] Coarse cells remain unchanged apart from being re-recorded in the output
+  if sharing metadata.
+- [ ] Child metadata inherits plate, crust, boundary, tectonic-relief, and
+  parent-elevation values.
+- [ ] The child neighbor graph is symmetric and deterministic.
+- [ ] Vertex uniqueness and neighboring refinement depth remain bounded.
+- [ ] Invalid subdivision configuration throws `RangeError`.
+
+**Verification:**
+- [ ] Add subdivision tests first and confirm red failures.
+- [ ] Implement the minimal helper and rerun the full Node suite.
+
+**Dependencies:** Task 13
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Medium
+
+## Checkpoint: Adaptive Core Mesh
+
+- [ ] Tasks 13-14 acceptance criteria pass.
+- [ ] Feature boundaries contain finer triangles while stable interiors remain
+  coarse.
+- [ ] Refined geometry has no non-finite vertices or broken neighbor links.
+
+## Task 15: Integrate adaptive refinement with global shaping
+
+**Status:** Not started
+
+**Description:** Combine feature scoring, Stage 5 output, and adaptive
+subdivision into a pure generation helper while preserving existing exports.
+
+**Acceptance criteria:**
+- [ ] Enabled shaping produces a richer adaptive mesh than the original coarse
+  mesh.
+- [ ] The adaptive mesh size remains bounded for representative seeds.
+- [ ] The same seed, controls, and enabled state reproduce deeply equal output.
+- [ ] Plate, crust, boundary, and seed-derived terrain data survive refinement.
+- [ ] Existing calls without adaptive refinement continue to use current
+  behavior.
+
+**Verification:**
+- [ ] Add integration tests first for enabled and disabled shaping.
+- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** Task 14
+
+**Files likely touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated scope:** Small
+
+## Task 16: Render adaptive detail in the standalone page
+
+**Status:** Not started
+
+**Description:** Use the adaptive cell array in the browser geometry pipeline
+and pass shaping toggle state through generation.
+
+**Acceptance criteria:**
+- [ ] Enabled mode renders irregular triangle sizes near feature boundaries.
+- [ ] Disabled mode renders the coarse raw tectonic mesh with no adaptive pass.
+- [ ] Terrain, plate, and boundary inspection views render refined children.
+- [ ] The toggle regenerates without losing orbit controls or changing the seed.
+- [ ] No product dependency or framework is added.
+
+**Verification:**
+- [ ] Serve with `python3 -m http.server 4173`.
+- [ ] Open the standalone page and inspect enabled and disabled fixed-seed states.
+- [ ] Confirm the checkbox, bias slider, and inspection view remain operable.
+
+**Dependencies:** Task 15
+
+**Files likely touched:**
+- `src/tectonic-globe.mjs`
+- `src/tectonic-globe.html`
+- `src/tectonic-globe-core.mjs`
+
+**Estimated scope:** Medium
+
+## Task 17: Complete adaptive mesh verification
+
+**Status:** Not started
+
+**Description:** Perform final unit, invariant, and browser acceptance for
+adaptive detail and global-shaping interactions.
+
+**Acceptance criteria:**
+- [ ] Different seeds produce different adaptive feature placement.
+- [ ] Identical seed/settings are deterministic.
+- [ ] Before/after screenshots show visible feature-directed detail.
+- [ ] Crust and boundary inspection remain consistent across refined cells.
+- [ ] Both browser states run without application console errors.
+
+**Verification:**
+- [ ] Run the complete Node suite.
+- [ ] Serve the page locally and inspect fixed seed enabled/disabled screenshots.
+- [ ] Review the final diff and confirm no unrelated files were changed.
+
+**Dependencies:** Task 16
+
+**Files likely touched:**
+- `src/tectonic-globe.test.mjs`
+- No required product file unless QA exposes a scoped defect
+
+**Estimated scope:** Small
+
+## Checkpoint: Adaptive Irregular Terrain Mesh Complete
+
+- [ ] Tasks 13-17 acceptance criteria pass.
+- [ ] Coarse interiors and fine feature boundaries are visually distinguishable.
+- [ ] Enabled and disabled shaping states remain deterministic and inspectable.
+- [ ] The standalone page has no new package or framework dependency.
