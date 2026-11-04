@@ -718,6 +718,29 @@ export function applyGlobalShaping(cells, seed, globalBias = 0, enabled = true) 
   return { cells: shapedCells };
 }
 
+export function applyAdaptiveGlobalShaping(cells, seed, globalBias = 0, enabled = true, threshold = 0.65) {
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+    throw new RangeError("Adaptive feature threshold must be a number from 0 to 1.");
+  }
+
+  const shaped = applyGlobalShaping(cells, seed, globalBias, enabled);
+  if (!enabled) {
+    return adaptiveSubdivideCells(shaped.cells, new Set(), false);
+  }
+
+  const refinementIndices = new Set();
+  shaped.cells.forEach((cell, index) => {
+    if (calculateAdaptiveFeatureScore(shaped.cells, index, true) >= threshold) {
+      refinementIndices.add(index);
+      for (const neighborIndex of cell.neighbors) {
+        refinementIndices.add(neighborIndex);
+      }
+    }
+  });
+
+  return adaptiveSubdivideCells(shaped.cells, refinementIndices, true);
+}
+
 export function getSurfaceElevation(cell) {
   return cell.elevation - (cell.globalBias ?? 0);
 }

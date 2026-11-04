@@ -475,23 +475,23 @@ rebuilds neighbor relationships.
 
 ## Task 15: Integrate adaptive refinement with global shaping
 
-**Status:** Not started
+**Status:** Complete; adaptive shaping integration is implemented and verified by the Node suite.
 
 **Description:** Combine feature scoring, Stage 5 output, and adaptive
 subdivision into a pure generation helper while preserving existing exports.
 
 **Acceptance criteria:**
-- [ ] Enabled shaping produces a richer adaptive mesh than the original coarse
+- [x] Enabled shaping produces a richer adaptive mesh than the original coarse
   mesh.
-- [ ] The adaptive mesh size remains bounded for representative seeds.
-- [ ] The same seed, controls, and enabled state reproduce deeply equal output.
-- [ ] Plate, crust, boundary, and seed-derived terrain data survive refinement.
-- [ ] Existing calls without adaptive refinement continue to use current
+- [x] The adaptive mesh size remains bounded for representative seeds.
+- [x] The same seed, controls, and enabled state reproduce deeply equal output.
+- [x] Plate, crust, boundary, and seed-derived terrain data survive refinement.
+- [x] Existing calls without adaptive refinement continue to use current
   behavior.
 
 **Verification:**
-- [ ] Add integration tests first for enabled and disabled shaping.
-- [ ] Run `node --test src/tectonic-globe.test.mjs`.
+- [x] Add integration tests first for enabled and disabled shaping.
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
 
 **Dependencies:** Task 14
 

@@ -5,6 +5,7 @@ import {
   adaptiveSubdivideCells,
   applyTectonicRelief,
   applyGlobalShaping,
+  applyAdaptiveGlobalShaping,
   calculateAdaptiveFeatureScore,
   createRandomSeed,
   getCellInspectionColor,
@@ -328,6 +329,34 @@ test("rejects invalid adaptive feature inputs and ignores disabled shaping signa
     globalBias: 0
   }], 0, false);
   assert.equal(disabled, 0);
+});
+
+test("integrates adaptive refinement after global shaping", () => {
+  const cells = generateIcosphereCells("adaptive-integration", 3);
+  const terrain = generatePlateTerrain(cells, "adaptive-integration", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "adaptive-integration");
+  const enabled = applyAdaptiveGlobalShaping(tectonic.cells, "adaptive-integration", 0.1, true, 0.35);
+  const repeated = applyAdaptiveGlobalShaping(tectonic.cells, "adaptive-integration", 0.1, true, 0.35);
+  const disabled = applyAdaptiveGlobalShaping(tectonic.cells, "adaptive-integration", 0.1, false, 0.35);
+
+  assert.deepEqual(enabled, repeated);
+  assert.equal(disabled.cells.length, tectonic.cells.length);
+  assert.ok(enabled.cells.length >= tectonic.cells.length);
+  assert.ok(enabled.cells.length <= tectonic.cells.length * 4);
+  assert.ok(enabled.cells.some(cell => cell.sourceIndex !== undefined));
+  for (const cell of enabled.cells) {
+    assert.ok(Number.isFinite(cell.elevation));
+    assert.ok(Number.isInteger(cell.plateId));
+    assert.ok(["continental", "oceanic"].includes(cell.crustType));
+    assert.ok(Array.isArray(cell.boundaries));
+  }
+});
+
+test("rejects invalid adaptive global shaping integration inputs", () => {
+  const cells = generateIcosphereCells("adaptive-integration-invalid", 1);
+  assert.throws(() =>
+    applyAdaptiveGlobalShaping(cells, "adaptive-integration-invalid", 0, true, 1.1),
+  RangeError);
 });
 
 test("adaptively splits selected spherical triangles with inherited metadata", () => {
