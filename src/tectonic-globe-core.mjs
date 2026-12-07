@@ -459,6 +459,117 @@ export function smoothMacroElevations(cells, passes = 1) {
   };
 }
 
+export function calculateMacroFeatureFields(cells, seed, enabled = true) {
+  if (!Array.isArray(cells) || cells.length === 0) {
+    throw new RangeError("Spherical cells are required for macro feature fields.");
+  }
+  if (typeof seed !== "string" || seed.length === 0) {
+    throw new RangeError("Macro feature seed must be a non-empty string.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new RangeError("Macro feature fields enabled state must be a boolean.");
+  }
+
+  for (const cell of cells) {
+    if (!Number.isInteger(cell.index)
+      || !Array.isArray(cell.neighbors)
+      || !Number.isFinite(cell.elevation)
+      || !cell.center
+      || !Number.isFinite(cell.center.x)
+      || !Number.isFinite(cell.center.y)
+      || !Number.isFinite(cell.center.z)
+      || !["continental", "oceanic"].includes(cell.crustType)) {
+      throw new RangeError("Every macro feature cell must provide index, neighbors, elevation, center, and crust.");
+    }
+  }
+  if (!enabled) {
+    return cells.map(cell => ({
+      index: cell.index,
+      ridgeRibbon: 0,
+      shelfBand: 0,
+      valleyScore: 0,
+      curvature: 0,
+      interiorRelaxation: 1
+    }));
+  }
+
+  const random = createRandom(`${seed}:macro-feature-fields`);
+  const fields = Array.from({ length: 4 }, () => {
+    const z = random() * 2 - 1;
+    const angle = random() * Math.PI * 2;
+    const radius = Math.sqrt(1 - z * z);
+    return {
+      direction: {
+        x: radius * Math.cos(angle),
+        y: z,
+        z: radius * Math.sin(angle)
+      },
+      frequency: 2.5 + random() * 2.5,
+      phase: random() * Math.PI * 2
+    };
+  });
+
+  return cells.map((cell, index) => {
+    const ridgeSignal = fields.reduce((total, field) => {
+      const projection = cell.center.x * field.direction.x
+        + cell.center.y * field.direction.y
+        + cell.center.z * field.direction.z;
+      const wave = Math.sin(
+        projection * field.frequency * Math.PI + field.phase
+      );
+      return total + (1 - Math.abs(wave));
+    }, 0) / fields.length;
+    const ridgeRibbon = Math.max(0, Math.min(1, ridgeSignal));
+
+    let elevationGradient = 0;
+    let curvature = cell.elevation;
+    let valleyScore = 0;
+    let neighborCount = 0;
+    for (const neighborIndex of cell.neighbors) {
+      if (!Number.isInteger(neighborIndex)
+        || neighborIndex < 0
+        || neighborIndex >= cells.length
+        || !Number.isFinite(cells[neighborIndex].elevation)) {
+        throw new RangeError("Every macro feature neighbor must reference a finite cell elevation.");
+      }
+      const neighborElevation = cells[neighborIndex].elevation;
+      elevationGradient = Math.max(
+        elevationGradient,
+        Math.abs(cell.elevation - neighborElevation)
+      );
+      curvature += -neighborElevation;
+      neighborCount++;
+      if (neighborElevation < cell.elevation) {
+        valleyScore = Math.max(valleyScore, cell.elevation - neighborElevation);
+      }
+    }
+
+    curvature = Math.max(0, Math.min(1, Math.abs(curvature / Math.max(1, neighborCount)) * 4));
+    valleyScore = Math.max(0, Math.min(1, valleyScore * 3));
+
+    const shelfBand = Number.isFinite(cell.shelfEffect)
+      ? Math.max(0, Math.min(1, Math.abs(cell.shelfEffect) / 0.07))
+      : 0;
+    const deepOcean = cell.crustType === "oceanic" && cell.elevation < -0.05;
+    const stableInterior = cell.boundaries?.length === 0
+      && elevationGradient < 0.02
+      && curvature < 0.15;
+    const interiorRelaxation = Math.max(
+      0,
+      Math.min(1, (deepOcean ? 0.75 : 0) + (stableInterior ? 0.25 : 0))
+    );
+
+    return {
+      index: cell.index ?? index,
+      ridgeRibbon,
+      shelfBand,
+      valleyScore,
+      curvature,
+      interiorRelaxation
+    };
+  });
+}
+
 export function calculateAdaptiveFeatureScore(cells, index, enabled = true) {
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for adaptive feature scoring.");
@@ -514,16 +625,47 @@ export function adaptiveSubdivideCells(cells, refinementIndices, enabled = true)
   if (!Array.isArray(cells) || cells.length === 0) {
     throw new RangeError("Spherical cells are required for adaptive subdivision.");
   }
-  if (!(refinementIndices instanceof Set)) {
-    throw new RangeError("Adaptive refinement indices must be provided as a Set.");
+  if (!(refinementIndices instanceof Set) && !(refinementIndices instanceof Map)) {
+    throw new RangeError("Adaptive refinement indices must be provided as a Set or Map.");
   }
   if (typeof enabled !== "boolean") {
     throw new RangeError("Adaptive subdivision enabled state must be a boolean.");
   }
 
-  for (const index of refinementIndices) {
+  const refinementLevels = new Map(
+    refinementIndices instanceof Map
+      ? [...refinementIndices.entries()]
+      : [...refinementIndices].map(index => [index, 1])
+  );
+  const levelFor = index => refinementLevels.get(index) ?? 0;
+  const indices = refinementIndices instanceof Map
+    ? refinementIndices.keys()
+    : refinementIndices;
+  for (const index of indices) {
     if (!Number.isInteger(index) || index < 0 || index >= cells.length) {
       throw new RangeError("Adaptive refinement indices must reference valid spherical cells.");
+    }
+  }
+  if (refinementIndices instanceof Map) {
+    for (const level of refinementIndices.values()) {
+      if (!Number.isInteger(level) || level < 0 || level > 3) {
+        throw new RangeError("Adaptive refinement levels must be integers from 0 to 3.");
+      }
+    }
+  }
+  if (refinementIndices instanceof Map) {
+    for (let pass = 0; pass < 3; pass++) {
+      for (const [sourceIndex, cell] of cells.entries()) {
+        const sourceLevel = refinementLevels.get(sourceIndex) ?? 0;
+        for (const neighborIndex of cell.neighbors) {
+          const neighborLevel = refinementLevels.get(neighborIndex) ?? 0;
+          if (sourceLevel - neighborLevel > 1) {
+            refinementLevels.set(neighborIndex, sourceLevel - 1);
+          } else if (neighborLevel - sourceLevel > 1) {
+            refinementLevels.set(sourceIndex, neighborLevel - 1);
+          }
+        }
+      }
     }
   }
   if (!enabled) {
@@ -537,21 +679,8 @@ export function adaptiveSubdivideCells(cells, refinementIndices, enabled = true)
   }
 
   const output = [];
-  for (const [sourceIndex, cell] of cells.entries()) {
-    if (!Number.isInteger(cell.index)
-      || !Array.isArray(cell.vertices)
-      || cell.vertices.length !== 3
-      || !Array.isArray(cell.neighbors)
-      || !Number.isFinite(cell.elevation)) {
-      throw new RangeError("Every adaptive cell must provide index, vertices, neighbors, and elevation.");
-    }
-
-    if (!refinementIndices.has(sourceIndex)) {
-      output.push({ ...cell, sourceIndex: sourceIndex });
-      continue;
-    }
-
-    const [a, b, c] = cell.vertices;
+  const splitTriangle = vertices => {
+    const [a, b, c] = vertices;
     const ab = normalize({
       x: (a.x + b.x) / 2,
       y: (a.y + b.y) / 2,
@@ -567,13 +696,40 @@ export function adaptiveSubdivideCells(cells, refinementIndices, enabled = true)
       y: (c.y + a.y) / 2,
       z: (c.z + a.z) / 2
     });
-
-    const childVertices = [
+    return [
       [a, ab, ca],
       [b, bc, ab],
       [c, ca, bc],
       [ab, bc, ca]
     ];
+  };
+  const splitToLevel = (vertices, level) => {
+    let triangles = [vertices];
+    for (let currentLevel = 0; currentLevel < level; currentLevel++) {
+      triangles = triangles.flatMap(splitTriangle);
+    }
+    return triangles;
+  };
+
+  for (const [sourceIndex, cell] of cells.entries()) {
+    if (!Number.isInteger(cell.index)
+      || !Array.isArray(cell.vertices)
+      || cell.vertices.length !== 3
+      || !Array.isArray(cell.neighbors)
+      || !Number.isFinite(cell.elevation)) {
+      throw new RangeError("Every adaptive cell must provide index, vertices, neighbors, and elevation.");
+    }
+    const refinementLevel = levelFor(sourceIndex);
+    if (refinementLevel === 0) {
+      output.push({
+        ...cell,
+        sourceIndex,
+        refinementLevel: 0
+      });
+      continue;
+    }
+
+    const childVertices = splitToLevel(cell.vertices, refinementLevel);
     for (const vertices of childVertices) {
       const center = normalize({
         x: vertices[0].x + vertices[1].x + vertices[2].x,
@@ -586,6 +742,7 @@ export function adaptiveSubdivideCells(cells, refinementIndices, enabled = true)
         parentIndex: sourceIndex,
         center,
         vertices,
+        refinementLevel,
         neighbors: []
       });
     }
@@ -728,17 +885,51 @@ export function applyAdaptiveGlobalShaping(cells, seed, globalBias = 0, enabled 
     return adaptiveSubdivideCells(shaped.cells, new Set(), false);
   }
 
-  const refinementIndices = new Set();
+  const featureFields = calculateMacroFeatureFields(shaped.cells, seed, true);
+  const refinementLevels = new Map();
   shaped.cells.forEach((cell, index) => {
-    if (calculateAdaptiveFeatureScore(shaped.cells, index, true) >= threshold) {
-      refinementIndices.add(index);
+    const featureScore = calculateAdaptiveFeatureScore(shaped.cells, index, true);
+    const field = featureFields[index];
+    const relaxation = field.interiorRelaxation;
+    const ribbonScore = Math.max(
+      field.ridgeRibbon,
+      field.shelfBand,
+      field.valleyScore,
+      field.curvature
+    );
+    const combinedScore = Math.max(featureScore, ribbonScore) * (1 - relaxation * 0.65);
+    if (combinedScore >= threshold) {
+      let refinementLevel = 1;
+      if (combinedScore >= 0.88) refinementLevel = 3;
+      else if (combinedScore >= 0.76) refinementLevel = 2;
+      refinementLevels.set(index, refinementLevel);
       for (const neighborIndex of cell.neighbors) {
-        refinementIndices.add(neighborIndex);
+        if (!refinementLevels.has(neighborIndex)
+          || refinementLevels.get(neighborIndex) < 1) {
+          refinementLevels.set(neighborIndex, 1);
+        }
       }
     }
   });
 
-  return adaptiveSubdivideCells(shaped.cells, refinementIndices, true);
+  let estimatedCells = shaped.cells.reduce((total, cell, index) =>
+    total + (refinementLevels.has(index) ? Math.pow(4, refinementLevels.get(index)) : 1),
+  0);
+  if (estimatedCells > shaped.cells.length * 4) {
+    for (const [index, level] of refinementLevels.entries()) {
+      if (level === 3) refinementLevels.set(index, 2);
+    }
+  }
+  estimatedCells = shaped.cells.reduce((total, cell, index) =>
+    total + (refinementLevels.has(index) ? Math.pow(4, refinementLevels.get(index)) : 1),
+  0);
+  if (estimatedCells > shaped.cells.length * 4) {
+    for (const [index, level] of refinementLevels.entries()) {
+      if (level === 2) refinementLevels.set(index, 1);
+    }
+  }
+
+  return adaptiveSubdivideCells(shaped.cells, refinementLevels, true);
 }
 
 export function getSurfaceElevation(cell) {

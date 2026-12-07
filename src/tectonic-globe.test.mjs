@@ -7,6 +7,7 @@ import {
   applyGlobalShaping,
   applyAdaptiveGlobalShaping,
   calculateAdaptiveFeatureScore,
+  calculateMacroFeatureFields,
   createRandomSeed,
   getCellInspectionColor,
   getSurfaceElevation,
@@ -427,6 +428,27 @@ test("adaptively splits selected spherical triangles with inherited metadata", (
   }
 });
 
+test("supports graded refinement levels with bounded neighbor transitions", () => {
+  const cells = generateIcosphereCells("graded-subdivision", 1);
+  const terrain = generatePlateTerrain(cells, "graded-subdivision", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "graded-subdivision");
+  const levels = new Map([[0, 3], [1, 2]]);
+
+  const refined = adaptiveSubdivideCells(tectonic.cells, levels);
+  assert.ok(refined.cells.length > tectonic.cells.length + 3);
+  assert.ok(refined.cells.some(cell => cell.refinementLevel === 3));
+  assert.ok(refined.cells.some(cell => cell.refinementLevel === 2));
+
+  for (const cell of refined.cells) {
+    for (const neighborIndex of cell.neighbors) {
+      const neighbor = refined.cells[neighborIndex];
+      const level = cell.refinementLevel ?? 0;
+      const neighborLevel = neighbor.refinementLevel ?? 0;
+      assert.ok(Math.abs(level - neighborLevel) <= 1);
+    }
+  }
+});
+
 test("rejects invalid adaptive subdivision configuration", () => {
   const cells = generateIcosphereCells("adaptive-invalid", 1);
   assert.throws(() => adaptiveSubdivideCells([], new Set([0])), RangeError);
@@ -525,6 +547,58 @@ test("global shaping blends features over the HC-smoothed base elevation", () =>
     const blendedBase = cell.elevation - cell.shelfEffect - cell.ridgeEffect;
     assert.ok(Math.abs(blendedBase - smoothed[cell.index].elevation) < 1e-12);
   }
+});
+
+test("builds deterministic elevation-derived macro feature fields and ridge ribbons", () => {
+  const cells = generateIcosphereCells("macro-fields", 2);
+  const terrain = generatePlateTerrain(cells, "macro-fields", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "macro-fields");
+  const shaped = applyGlobalShaping(tectonic.cells, "macro-fields", 0);
+
+  const first = calculateMacroFeatureFields(shaped.cells, "macro-fields");
+  const repeated = calculateMacroFeatureFields(shaped.cells, "macro-fields");
+  const changedSeed = calculateMacroFeatureFields(shaped.cells, "other-world");
+
+  assert.deepEqual(first, repeated);
+  assert.notDeepEqual(first, changedSeed);
+  assert.equal(first.length, shaped.cells.length);
+  for (const [index, field] of first.entries()) {
+    assert.equal(field.index, shaped.cells[index].index);
+    assert.ok(Number.isFinite(field.ridgeRibbon));
+    assert.ok(Number.isFinite(field.shelfBand));
+    assert.ok(Number.isFinite(field.valleyScore));
+    assert.ok(Number.isFinite(field.curvature));
+    assert.ok(field.ridgeRibbon >= 0 && field.ridgeRibbon <= 1);
+    assert.ok(field.shelfBand >= 0 && field.shelfBand <= 1);
+    assert.ok(field.valleyScore >= 0 && field.valleyScore <= 1);
+    assert.ok(field.curvature >= 0 && field.curvature <= 1);
+  }
+});
+
+test("feature fields relax deep ocean and stable interiors", () => {
+  const cells = generateIcosphereCells("macro-relaxation", 2);
+  const terrain = generatePlateTerrain(cells, "macro-relaxation", 0.4);
+  const tectonic = applyTectonicRelief(terrain.cells, terrain.plates, "macro-relaxation");
+  const shaped = applyGlobalShaping(tectonic.cells, "macro-relaxation", 0);
+  const fields = calculateMacroFeatureFields(shaped.cells, "macro-relaxation");
+
+  const deepOcean = shaped.cells
+    .filter(cell => cell.crustType === "oceanic")
+    .reduce((lowest, cell) =>
+      cell.elevation < lowest.elevation ? cell : lowest, shaped.cells[0]);
+  const stableInterior = shaped.cells
+    .filter(cell => cell.boundaries.length === 0)
+    .sort((left, right) => right.elevation - left.elevation)[0];
+
+  assert.ok(fields[deepOcean.index].interiorRelaxation > 0);
+  assert.ok(fields[stableInterior.index].interiorRelaxation >= 0);
+  assert.ok(fields.every(field => Number.isFinite(field.interiorRelaxation)));
+});
+
+test("rejects invalid macro feature field inputs", () => {
+  assert.throws(() => calculateMacroFeatureFields([], "seed"), RangeError);
+  assert.throws(() => calculateMacroFeatureFields([{ index: 0 }], "seed"), RangeError);
+  assert.throws(() => calculateMacroFeatureFields(generateIcosphereCells("invalid-fields", 1), ""), RangeError);
 });
 
 test("provides deterministic terrain, plate, and boundary inspection colors", () => {

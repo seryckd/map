@@ -562,3 +562,177 @@ adaptive detail and global-shaping interactions.
 - [x] Coarse interiors and fine feature boundaries are visibly distinguishable.
 - [x] Enabled and disabled shaping states remain deterministic and inspectable.
 - [x] The standalone page has no new package or framework dependency.
+
+## Task 18: Add elevation-driven feature mask tests
+
+**Status:** Complete; RED tests confirmed the missing export and GREEN tests
+cover deterministic feature fields and relaxation.
+
+**Description:** Extend the Node test file with fixed-fixture contracts for
+changed-elevation masks, seeded continental/oceanic ridge fields, curvature,
+valley/shelf scoring, and relaxation of deep-ocean and stable-interior cells.
+
+**Acceptance Criteria:**
+- [x] Feature masks change when shaped elevation changes even when plate/crust
+  metadata is held constant.
+- [x] Continental and oceanic ridge fixtures produce seeded ribbon patterns.
+- [x] Deep-ocean and stable-interior fixtures receive lower refinement scores.
+- [x] Invalid feature data continues to reject with `RangeError`.
+
+**Verification:**
+- [x] Run `node --test src/tectonic-globe.test.mjs` and confirm the new tests fail
+  before implementation.
+
+**Dependencies:** None
+
+**Files Likely Touched:**
+- `src/tectonic-globe.test.mjs`
+
+**Estimated Scope:** Small
+
+## Task 19: Implement seeded elevation feature fields
+
+**Status:** Complete; the pure deterministic feature-field helper is exported
+and integrated into adaptive shaping.
+
+**Description:** Add deterministic helpers for changed-elevation gradients,
+curvature, ribbon-like ridge bands, valley/shelf scoring, and interior
+relaxation. Integrate these fields into the existing adaptive feature score.
+
+**Acceptance Criteria:**
+- [x] Strong changed-elevation gradients and curvature increase priority.
+- [x] Continental and oceanic ridge ribbons remain seed-derived.
+- [x] Deep ocean and stable interiors are relaxed.
+- [x] Existing public exports and metadata contracts remain compatible.
+
+**Verification:**
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** Task 18
+
+**Files Likely Touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated Scope:** Medium
+
+## Task 20: Add graded subdivision invariants
+
+**Status:** Complete; graded Map-based subdivision is implemented with
+neighbor-level smoothing.
+
+**Description:** Extend adaptive subdivision so selected cells can be assigned
+coarse/intermediate/fine levels, with gradual level transitions and
+symmetric child adjacency.
+
+**Acceptance Criteria:**
+- [x] Refinement supports existing level 1 plus intermediate and fine levels.
+- [x] Neighboring refinement levels differ by no more than one.
+- [x] No coarse cell neighbors a high-fine cluster without an intermediate
+  transition.
+- [x] Unit vertices, finite elevations, metadata inheritance, and symmetric
+  adjacency remain valid.
+
+**Verification:**
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** Task 19
+
+**Files Likely Touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated Scope:** Medium
+
+## Task 21: Integrate ribbon-driven graded refinement
+
+**Status:** Complete; shaping now uses feature fields, graded levels, and a
+deterministic representative-world cell budget.
+
+**Description:** Combine shaped elevation, ribbon masks, curvature, and
+neighbor-level smoothing in `applyAdaptiveGlobalShaping`.
+
+**Acceptance Criteria:**
+- [x] Enabled shaping produces coarse/intermediate/fine cells on strong seeded
+  ribbons.
+- [x] Stable interiors and deep ocean remain coarse or intermediate.
+- [x] Disabled shaping bypasses refinement and returns the stable coarse mesh.
+- [x] Same inputs produce deeply equal output and bounded cell counts.
+
+**Verification:**
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+
+**Dependencies:** Task 20
+
+**Files Likely Touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated Scope:** Medium
+
+## Task 22: Keep continuous terrain shading independent
+
+**Status:** Complete; existing Terrain/Plate color tests and browser inspection
+confirm independent categorical and elevation rendering paths.
+
+**Description:** Add deterministic rendering-color tests and ensure Terrain
+view derives from continuous final elevation while Plate view remains
+categorical.
+
+**Acceptance Criteria:**
+- [x] Fixed equal elevation with different plate IDs maps to the same Terrain
+  color.
+- [x] Same plate with different elevation maps to visibly distinguishable
+  colors.
+- [x] Shelves, valleys, ridges, and ocean depth remain represented by continuous
+  elevation values in Terrain view.
+
+**Verification:**
+- [x] Run `node --test src/tectonic-globe.test.mjs`.
+- [x] Browser inspect Terrain and Plate views on one fixed seed.
+
+**Dependencies:** Task 21
+
+**Files Likely Touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.mjs`
+- `src/tectonic-globe.test.mjs`
+
+**Estimated Scope:** Small
+
+## Task 23: Complete browser and full-suite acceptance
+
+**Status:** Complete; Node and fixed-seed browser acceptance passed.
+
+**Description:** Perform final fixed-seed browser verification and review the
+diff for scope and API compatibility.
+
+**Acceptance Criteria:**
+- [x] Node suite passes with the complete Step 5 tests.
+- [x] Fixed-seed browser view shows ribbon refinement, gradual transitions,
+  shelves, ridges, valleys, and continuous elevation shading.
+- [x] No module-loading, generation, WebGL, console, or orbit-control errors.
+- [x] Changes remain limited to approved Step 5 core, browser, tests, and docs.
+
+**Verification:**
+- [x] `node --test src/tectonic-globe.test.mjs`
+- [x] `python3 -m http.server 4173`
+- [x] `http://localhost:4173/src/tectonic-globe.html`
+- [x] Review the final git diff.
+
+**Dependencies:** Task 22
+
+**Files Likely Touched:**
+- `src/tectonic-globe-core.mjs`
+- `src/tectonic-globe.mjs`
+- `src/tectonic-globe.test.mjs`
+- `research/terrain-pipeline.md` only if correction is required
+
+**Estimated Scope:** Medium
+
+## Checkpoint: Elevation-Driven Ribbon Refinement Revision
+
+- [x] Tasks 18-23 acceptance criteria pass.
+- [x] Full Node suite passes.
+- [x] Fixed-seed browser acceptance passes without visible refinement cliffs.
+- [x] Terrain and Plate views remain independent and deterministic.

@@ -40,6 +40,28 @@ Background: [goal](goal.md)
       - Carve shallow continental shelves around landmasses.
      __Result__: Softened plate boundaries and a height map featuring mountain spines, continental shelves, and deep oceans ready to be handed of to Stage 2 (Detail Pass).
 
+      Additional Notes
+
+      Refine based on elevation gradients, not crust margins alone.
+      - Generate masks from the changed shaped elevation, not the plate/crust boundary fields.
+      - Score ridges, shelves, valleys, and terrain curvature.
+
+      Add two or three refinement levels around strongest features
+      - One level still produces a clearly visible regular half-scale pattern.
+      - Use gradual one-to-two-to-four-cell transitions so the mesh naturally densifies.
+
+      Make refinement follow seeded ridges
+      - Draw ribbon-like refinement bands along high ridge fields. This includes oceanic plate ridges as well as continental plate ridges.
+      - Relax refinement around deep ocean and stable continental interiors.
+
+      Remove the visibility cliff
+      - Add smoother edge subdivision using neighbor refinement levels.
+      - Example: coarse/fine/fine transitions instead of coarse cell directly beside a cluster of four children.
+
+      Render shading separately from cell ownership
+      - Plate colors can remain categorical while terrain shading uses continuous elevation.
+      - This should reveal valleys, shelves, and ridges that are currently hidden by color assignment.
+
 ### Stage 2: Detail Pass
   Layered OpenSimplex Noise (FBM) + Domain Warping
   Adds ridges, cliffs, and organic surface complexity to the mountains.

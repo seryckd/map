@@ -2,137 +2,234 @@
 
 ## Objective
 
-Complete Macro-Feature Blending for the tectonic globe so its macro terrain has softened plate boundaries, seed-driven ridged mountain features, and shallow continental shelves before the Stage 2 detail pass.
+Complete Macro-Feature Blending for the standalone Tectonic Atlas spherical
+globe. Map designers and game developers must be able to generate and inspect
+seeded worlds with softened plate boundaries, recognizable seeded macro
+terrain, continental shelves, oceanic ridges, natural cell-size transitions,
+and continuous elevation shading.
 
-### Target User
+The implementation must remain deterministic for identical mesh, seed, and
+settings. It must expose geological macro structure while preserving plate
+ownership and categorical tectonic data.
 
-Map designers and game developers who use the Tectonic Atlas demo to generate and inspect procedural spherical worlds.
+## Target Users
 
-### User Story
-
-As a map designer, I want a generated globe to have geological-looking macro relief without jagged plate-boundary artifacts, so that I can use it as a credible foundation for later climate, hydrology, biome, and settlement generation.
+- Map designers evaluating procedural spherical worlds.
+- Game developers using the globe as a source of macro terrain.
+- Developers extending the terrain pipeline in later stages.
 
 ## Tech Stack
 
 - Plain HTML and CSS.
 - Browser-native ECMAScript modules.
-- Existing pinned CDN dependencies for Three.js and OrbitControls.
-- Node.js built-in `node:test` and `node:assert/strict` test runner.
-- Existing files in `src/tectonic-globe-core.mjs`, `src/tectonic-globe.mjs`, and `src/tectonic-globe.test.mjs`.
-- No framework or additional package dependency.
+- Existing Three.js and OrbitControls CDN dependencies, pinned to the current
+  versions.
+- Node.js built-in `node:test` and `node:assert/strict` for pure-generation
+  tests.
+- Existing standalone files under `src/` and research notes under `research/`.
+- No framework, build system, package dependency, server component, or
+  persistent storage.
+
+## Functional Requirements
+
+1. **HC smoothing**
+   - Apply Humphrey's Classes / Laplacian smoothing with shrinkage correction
+     across the complete spherical neighbor graph before macro feature effects
+     are blended.
+   - Preserve plate ownership, crust classification, boundary records, cell
+     symmetry, and finite elevations.
+
+2. **Elevation-derived feature refinement**
+   - Generate ridge, shelf, valley, and curvature masks from the shaped
+     elevation field after shaping changes have been applied.
+   - Do not derive refinement or rendering masks only from raw crust or plate
+     boundary fields.
+   - Score every spherical cell using feature curvature, elevation gradient,
+     ridge/shelf signals, and proximity to meaningful terrain changes.
+
+3. **Seeded ribbon refinement**
+   - Draw ribbon-like high-refinement bands along strong seeded ridge fields.
+   - Include both continental and oceanic ridge fields.
+   - Expand or relax ribbons according to feature strength rather than crust
+     boundaries alone.
+   - Relax refinement in deep-ocean regions and stable continental interiors.
+
+4. **Graded adaptive mesh refinement**
+   - Support two or three refinement levels while preserving the existing coarse
+     mesh as the base level.
+   - One level must still visibly densify feature cells by a factor of four
+     from the coarse triangular cell, while no refined cell pattern is reduced
+     to a regular-looking half-scale grid.
+   - Use gradual one-to-two-to-four-cell transitions. A refined area must not
+     place a coarse level directly beside a cluster of children separated by
+     more than one permitted transition level.
+   - Neighbor refinement levels must differ by at most one level along mesh
+     boundaries.
+   - Reducing or disabling refinement must leave cells and public metadata in a
+     valid, deterministic state.
+
+5. **Macro effects**
+   - Blend low-frequency ridged multifractal features along strong elevation
+     fields, not merely along crust margins.
+   - Carve or elevate shallow continental shelves only in geographically
+     ocean-side regions near continental landmasses.
+   - Produce bounded ridge, shelf, and elevation values with finite results at
+     poles and across longitude seams.
+   - Preserve positive and negative local ridge signals where seeded fixtures
+     exercise the feature.
+
+6. **Continuous elevation rendering**
+   - Render terrain shading from continuous final elevation, independently of
+     categorical plate ownership.
+   - Plate ownership remains available for categorical visualization and must
+     not control the terrain shading in Terrain view.
+   - Terrain view must reveal valleys, shelves, ridges, shallow water, deep
+     ocean, and high continental terrain.
 
 ## Commands
 
-- Run tests: `node --test src/tectonic-globe.test.mjs`
+- Run unit tests: `node --test src/tectonic-globe.test.mjs`
 - Serve locally: `python3 -m http.server 4173`
-- Open demo: `http://localhost:4173/src/tectonic-globe.html`
+- Open the demo: `http://localhost:4173/src/tectonic-globe.html`
+- Build and lint: no corresponding commands are configured.
 
 ## Project Structure
 
-- `research/terrain-pipeline.md` - Source terrain pipeline requirements.
-- `research/goal.md` - Overall product goal and downstream phases.
-- `src/tectonic-globe-core.mjs` - Pure spherical mesh and terrain generation functions.
-- `src/tectonic-globe.mjs` - Browser orchestration, controls, and Three.js rendering.
+- `research/terrain-pipeline.md` - Source Stage 1 requirements and Step 5 notes.
+- `src/tectonic-globe-core.mjs` - Pure spherical mesh, shaping, scoring,
+  smoothing, refinement, and elevation logic.
+- `src/tectonic-globe.mjs` - Browser rendering, controls, inspection state, and
+  category/terrain views.
 - `src/tectonic-globe.html` - Standalone Tectonic Atlas page.
-- `src/tectonic-globe.test.mjs` - Unit and regression tests.
-- `SPEC.md` - This approved implementation specification.
-
-## Macro-Feature Blending Requirements
-
-1. Apply HC (Humphrey's Classes / Laplacian with shrinkage correction) smoothing before macro ridge and shelf effects are blended.
-2. Smooth cell elevations over the complete spherical neighbor graph while preserving neighbor symmetry and finite values.
-3. Preserve strict crust classification: continental cells remain continental and oceanic cells remain oceanic.
-4. Preserve deterministic output: identical cells, seed, and global bias values must produce identical output.
-5. Limit ridge effects to the bounded values required by the existing spherical testing contract.
-6. Apply shelf effects only where oceanic cells are geographically near continental cells.
-7. Hand off the final elevation plus ridge, shelf, global-bias, and tectonic metadata to the existing rendering and inspection pipeline.
-8. Preserve existing public exports and browser control behavior unless a later approved spec changes them.
-
-## Success Criteria
-
-- Repeated generation with the same seed, mesh, and global bias is deeply equal.
-- Different seeds produce different macro features on the same mesh.
-- Every neighbor delta in macro ridge effect remains numerically bounded and passes adjacent-cell smoothness tests.
-- Oceanic shelf cells are elevated toward sea level relative to deep ocean cells.
-- Ridged features produce both positive and negative local signals where the existing seeded fixtures exercise the feature.
-- Polar and all other spherical cells contain finite elevation and ridge values.
-- HC smoothing does not alter plate ownership, crust classification, or tectonic boundary records.
-- Global land/sea bias changes average elevation without changing underlying tectonic relief.
-- Invalid inputs continue to produce existing `RangeError` behavior.
-- Existing tectonic, plate, boundary, rendering, and global-bias tests continue to pass.
+- `src/tectonic-globe.test.mjs` - Node.js unit and deterministic behavior tests.
+- `CAPABILITY-MAP.md` - Approved macro-shape capability scope.
+- `SPEC-macro-shape.md` - Existing Stage 1 macro-shape specification.
+- `SPEC.md` - This approved Step 5 specification.
 
 ## Code Style
 
 Follow the existing vanilla JavaScript style:
 
 - Named exports for reusable pure functions.
-- Descriptive `camelCase` function and variable names.
-- Explicit `RangeError` validation at public function boundaries.
-- Data immutability where practical; return new terrain cell objects rather than mutating inputs.
-- Small, independently testable helpers for mesh distance, smoothing, and feature sampling.
-- Node built-in APIs only in tests.
-- Two-space indentation and semicolons in JavaScript.
+- `camelCase` names and two-space indentation.
+- Semicolons at statement ends.
+- New objects returned instead of mutating caller-owned terrain structures.
+- Explicit `RangeError` validation for public pure-function inputs.
+- Small named helpers for mesh neighbors, elevation gradients, feature scoring,
+  seeded fields, subdivision levels, and elevation shading.
+- Browser rendering uses existing Three.js data structures without adding a
+  framework.
 
 ```js
-export function smoothMacroElevations(cells, iterations = 1) {
+export function calculateAdaptiveFeatureScore(cells, index, enabled = true) {
   if (!Array.isArray(cells) || cells.length === 0) {
-    throw new RangeError("Spherical cells are required for macro smoothing.");
+    throw new RangeError("Spherical cells are required for feature scoring.");
+  }
+  if (!Number.isInteger(index) || index < 0 || index >= cells.length) {
+    throw new RangeError("Feature score index must reference a spherical cell.");
   }
 
-  return cells.map(cell => ({
-    ...cell,
-    elevation: cell.elevation
-  }));
+  return enabled ? scoreChangedElevation(cells, index) : 0;
 }
 ```
 
-The example is illustrative only; implementation details are resolved in the later plan and tasks phases.
+The snippet demonstrates boundaries and data flow; implementation details are
+chosen in the later approved plan.
 
 ## Testing Strategy
 
-- Extend `src/tectonic-globe.test.mjs` with focused Node.js tests for HC smoothing.
-- Verify each smoothing test on a deterministic fixed icosphere fixture.
-- Add assertions for:
-  - determinism and repeatability;
-  - neighbor value continuity;
-  - preservation of mesh, plate, crust, and boundary data;
-  - no elevation overflow or non-finite values;
-  - finite positive and negative ridge output;
-  - shelves only on oceanic cells close to continental margins;
-  - global-bias independence from absolute sea-level shaping metadata;
-  - invalid smoothing configuration and invalid existing inputs.
-- Run the complete test file as the verification gate:
-  `node --test src/tectonic-globe.test.mjs`
-- Perform a manual browser check after implementation at:
-  `python3 -m http.server 4173`
-  then `http://localhost:4173/src/tectonic-globe.html`
+Extend `src/tectonic-globe.test.mjs` with focused deterministic fixtures.
+Tests must cover:
+
+- Deep equality for repeated generation with the same seed, mesh, and settings.
+- Different seeded ridge fields on the same mesh.
+- Finite elevations, ridge effects, shelf effects, gradients, and curvature at
+  poles and normal cells.
+- HC smoothing continuity, neighbor symmetry, bounded values, and preservation
+  of plate/crust/boundary metadata.
+- Feature masks and scores sourced from changed/shaped elevation rather than
+  crust margins alone.
+- Continental and oceanic ridge ribbons with stable seeded behavior.
+- Relief relaxation in deep-ocean and stable-interior fixtures.
+- Two or three refinement levels, gradual level transitions, and no neighboring
+  refinement level difference greater than one.
+- Smooth/subdivided boundary adjacency without direct coarse-to-four-child
+  visibility cliffs.
+- Shelf elevation only on oceanic cells geographically near continental cells.
+- Plate categories unchanged while Terrain rendering color is derived from
+  continuous elevation.
+- Existing invalid-input `RangeError` behavior and public export compatibility.
+- Existing tectonic, plate, boundary, global-bias, rendering, and macro tests.
+
+Verification:
+
+1. Run `node --test src/tectonic-globe.test.mjs`.
+2. Serve with `python3 -m http.server 4173`.
+3. Manually inspect the page for terrain/ridge/shelf visibility in Terrain view,
+   categorical plate behavior in Plate view, seeded repeatability, globe
+   rotation/zoom, pole continuity, and no visibly abrupt refinement cliff.
 
 ## Boundaries
 
-- Always:
-  - Keep this change on the standalone spherical Tectonic Atlas page.
-  - Preserve deterministic behavior for the same seed.
-  - Preserve existing public core exports and browser controls.
-  - Use no new package or CDN dependency.
+- **Always:**
+  - Keep the standalone spherical Tectonic Atlas workflow.
+  - Preserve deterministic output for identical inputs.
+  - Keep per-cell spherical data available for later pipeline stages.
+  - Use changed elevation and feature gradients for Step 5 masks and scores.
+  - Preserve existing public exports and browser controls unless a later
+    approved spec changes them.
   - Add or update tests before implementation is considered complete.
-  - Stop after the specification and wait for explicit approval.
-- Ask first:
-  - Adding a dependency, build step, or framework.
-  - Changing the standalone-page architecture.
-  - Changing public API names used by existing browser or test code.
-  - Replacing the spherical mesh representation.
-  - Changing Stage 2 or later pipeline behavior.
-- Never:
-  - Commit secrets, generated environment files, or local configuration.
-  - Remove failing tests or weaken assertions to make them pass.
-  - Mutate caller-owned plate or boundary structures unintentionally.
-  - Introduce random values that are not derived from the provided seed.
-  - Start implementation, planning, or task breakdown from this spec without approval.
+  - Update documentation that becomes inaccurate.
+
+- **Ask first:**
+  - Add a dependency, framework, build step, test runner, or CDN service.
+  - Replace the spherical mesh representation.
+  - Change public function names or browser control behavior.
+  - Change standalone-page architecture.
+  - Extend the implementation into Stage 2 or later.
+  - Change deterministic seed semantics or materially change default generation
+    quality settings.
+
+- **Never:**
+  - Commit secrets, environment files, or local configuration.
+  - Introduce unseeded randomness into generation or refinement.
+  - Mutate caller-owned cell, plate, or boundary structures unintentionally.
+  - Remove failing tests or weaken assertions to obtain a passing result.
+  - Derive all refinement and shading from plate/crust boundaries alone.
+  - Implement region extraction, export, persistence, or later pipeline stages.
+
+## Success Criteria
+
+- Same seed, mesh, and settings repeatedly generate deeply equal terrain.
+- Changing the seed changes seeded macro features on the same mesh.
+- HC smoothing retains finite, bounded elevations and all tectonic metadata.
+- Elevation gradient, ridge, shelf, valley, and curvature scores visibly and
+  mechanically affect refinement or feature blending.
+- Both continental and oceanic ridge ribbons exist and remain seed-driven.
+- Deep-ocean and stable-interior regions receive relaxed refinement.
+- Two or three refinement levels create gradual transitions with no direct
+  coarse-to-fine cluster visibility cliff.
+- Terrain view displays continuous elevation structure independently of plate
+  ownership.
+- Shelf regions remain shallow-ocean transitions and ridges remain distinguishable
+  from plate-category borders.
+- Complete unit verification passes, and manual browser verification shows no
+  longitude-seam, polar, rendering, or control regressions.
 
 ## Assumptions
 
-- The complete Stage 1 Step 5 feature belongs in `applyGlobalShaping` or a directly adjacent pure helper.
-- HC smoothing is intended to soften elevations across the mesh rather than alter plate ownership.
-- Existing seed-derived ridge fields, shell-style shelf distances, and global bias controls remain compatible design constraints.
-- The browser must remain usable without a package install or build step.
-- Balanced visual and technical quality means maintainable code, deterministic output, bounded features, and visible geological structure.
+- This is a refinement of the existing root Step 5 spec, not a new capability.
+- The implementation belongs in the existing spherical core and standalone
+  viewer rather than `src/redblob.html`.
+- Existing global bias, plate distribution, shelf, ridge, and seed controls
+  remain the source settings for this feature.
+- "One level" means densifying a coarse triangular cell into four child cells;
+  "two or three levels" means additional intermediate or fine subdivisions.
+- Existing default constants may be adjusted only through an approved spec or
+  later implementation threshold decision.
+
+## Open Questions
+
+- None blocking this specification. Exact refinement thresholds, ridge ribbon
+  widths, and feature-strength constants should be resolved in planning and
+  validated with tests and manual visual review.

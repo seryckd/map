@@ -321,3 +321,85 @@ seeded terrain values, not a random second mesh.
 
 - None for the MVP. Maximum refinement stays at one level, with no package
   dependency, Delaunay replacement, Stage 2 noise, or erosion behavior.
+
+## Addendum: Elevation-Driven Ribbon Refinement Revision
+
+### Overview
+
+Extend completed Stage 1 Step 5 work beyond the one-level adaptive MVP. The
+revision derives masks and priority from the changed elevation field, adds
+seeded continental and oceanic ridge ribbons, relaxes stable interiors, and
+implements gradual two-level/three-level refinement with continuous
+neighbor-level transitions. Terrain shading remains separate from plate
+ownership and derives from continuous final elevation.
+
+### Architecture Decisions
+
+- **Treat shaped elevation as the refinement source of truth.** Compute
+  gradients, curvature, ridge/shelf influence, and deep-ocean/interior
+  relaxation after HC smoothing and macro-feature blending.
+- **Represent refinement as coarse/intermediate/fine levels.** Preserve the
+  existing public one-level behavior as level 1; add intermediate level 2 and
+  fine level 3 only when feature scoring and neighbor smoothing require them.
+- **Use deterministic ribbon fields.** Reuse seed-derived 3D sampling fields
+  to produce ribbon-like refinement along strong ridge areas on both crust
+  types; never use random per-generation values.
+- **Keep rendering independent.** Plate, boundary, and crust data remain
+  categorical. Terrain view uses final elevation continuously.
+- **Verify behavior in the core first.** Add pure helpers and Node fixtures
+  before changing browser rendering decisions.
+
+### Task List
+
+### Phase 1: Elevation feature contract
+- [x] Task 18: Add Node tests for changed-elevation masks, feature scoring,
+  and relaxed deep-ocean/stable-interior regions.
+- [x] Task 19: Implement seeded ridge/shelf/valley/curvature fields and
+  elevation-derived refinement scores.
+
+### Checkpoint: Feature fields
+- [x] Shaped elevation, not raw crust margins alone, drives score changes.
+- [x] Continental and oceanic ridge ribbons are deterministic and relaxed in
+  deep-ocean/stable-interior fixtures.
+- [x] Existing smoothing, bias, and metadata tests remain green.
+
+### Phase 2: Graded refinement
+- [x] Task 20: Add deterministic three-level triangular subdivision invariants
+  and a level-transition smoothing pass.
+- [x] Task 21: Integrate ribbon masks and neighbor-level smoothing into
+  `applyAdaptiveGlobalShaping`.
+
+### Checkpoint: Graded mesh
+- [x] Refinement levels cover coarse, intermediate, and fine cells.
+- [x] Neighbor levels differ by at most one.
+- [x] One-to-two-to-four transitions have no direct coarse-to-fine cluster cliff.
+- [x] Child metadata, unit vertices, and symmetric adjacency remain valid.
+
+### Phase 3: Rendering and acceptance
+- [x] Task 22: Extend browser rendering/metadata checks for continuous terrain
+  shading and categorical plate independence.
+- [x] Task 23: Complete fixed-seed browser acceptance, screenshots, and full
+  Node verification.
+
+### Checkpoint: Complete
+- [x] Same seed/settings produce deeply equal elevation and refinement output.
+- [x] Ridge ribbons are visible over continental and oceanic terrain.
+- [x] Deep ocean and stable interiors remain coarser than strong features.
+- [x] Terrain view clearly shows continuous elevation; plate view stays categorical.
+- [x] Full Node suite passes and the browser shows no console or geometry errors.
+
+### Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Three-level refinement splits too many cells | Rendering slowdown and too-fine globes | Use fixed feature thresholds, maximum level caps, and fixture-based cell-count bounds. |
+| Multi-level transition logic leaves T-junctions | Cracks and visibility cliffs | Smooth neighbor levels before subdivision and share compatible midpoint vertices on shared edges. |
+| Ribbon masks become crust-boundary-based copies | Notes and acceptance remain unmet | Build masks from changed elevation fields and seeded ridges, with crust used only as a modifier where appropriate. |
+| Interior relaxation ignores strong local curvature | Detail disappears on real features | Use independent curvature/ridge signals and exclude only deep-ocean/stable-interior classifications. |
+| Browser elevation colors look categorical | Plate ownership appears to drive shading | Keep plate colors in Plate view and test Terrain color solely against elevations in fixed cells. |
+| Visual acceptance varies between sessions | Subjective results escape reproducible checks | Combine screenshots on fixed seeds with deterministic mesh/color invariants and unit tests. |
+
+### Open Questions
+
+- None blocking implementation. Select fixed constants during the plan's
+  implementation tasks and lock them with focused fixtures and manual review.
